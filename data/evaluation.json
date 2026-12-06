@@ -1,0 +1,187 @@
+{
+ "at": "2026-12-02T22:53:01.496Z",
+ "set": "SYNTHETIC",
+ "embeddingModel": "Xenova/all-MiniLM-L6-v2",
+ "classifier": "cabd4073",
+ "classification": {
+  "items": 126,
+  "accuracy": 82.5,
+  "agreed": {
+   "items": 103,
+   "accuracy": 91.3
+  },
+  "annotatorAgreement": 81.7,
+  "localOnly": {
+   "accuracy": 76.2,
+   "agreed": 86.4
+  },
+  "voter": "openai/gpt-oss-20b",
+  "wordCountBaseline": 71.4,
+  "highConfidence": {
+   "count": 93,
+   "accuracy": 92.5,
+   "agreed": 97.6
+  },
+  "warning": {
+   "count": 0,
+   "accuracy": null,
+   "agreed": null
+  },
+  "noSuggestion": {
+   "count": 33,
+   "accuracy": 54.5,
+   "agreed": 63.2
+  },
+  "mistakes": [
+   {
+    "text": "The grounding grid resistance is reported as 3 Ω, exceeding the project limit of 1 Ω for personnel safety in the control building area.",
+    "expected": "Electrical",
+    "got": "Safety & Compliance",
+    "confidence": 0.96
+   },
+   {
+    "text": "Reviewer observed that the measured earth resistance of 3 Ω surpasses the 1 Ω threshold mandated for safe operation.",
+    "expected": "Electrical",
+    "got": "Safety & Compliance",
+    "confidence": 0.96
+   },
+   {
+    "text": "Comment indicated the grounding system does not meet the 1 Ω limit, posing a risk to personnel in the control room.",
+    "expected": "Electrical",
+    "got": "Safety & Compliance",
+    "confidence": 0.96
+   },
+   {
+    "text": "The relay settings sheet for the transformer differential protection uses a 20% slope, but the transformer’s in‑rush current characteristics require a 40% slope to avoid nuisance tripping.",
+    "expected": "Electrical",
+    "got": "Safety & Compliance",
+    "confidence": 0.68
+   },
+   {
+    "text": "Reviewer observed that the high alarm limit for the temperature sensor surpasses the maximum permissible temperature outlined in the specification.",
+    "expected": "Instrumentation & Control",
+    "got": "Safety & Compliance",
+    "confidence": 0.68
+   },
+   {
+    "text": "Operator interface lacks visual feedback of the actual valve stem position, showing only the open/close command state.",
+    "expected": "Instrumentation & Control",
+    "got": "Interface",
+    "confidence": 0.68
+   },
+   {
+    "text": "The safety interlock logic does not include a failsafe condition for loss of communication between the PLC and the remote I/O module, potentially leaving the system in an unsafe state.",
+    "expected": "Instrumentation & Control",
+    "got": "Safety & Compliance",
+    "confidence": 0.68
+   },
+   {
+    "text": "Missing safe‑state handling for network dropout between controller and remote I/O could permit hazardous operation.",
+    "expected": "Instrumentation & Control",
+    "got": "Safety & Compliance",
+    "confidence": 0.68
+   },
+   {
+    "text": "The pump foundation drawing omits reinforcement bars at the 300 mm spacing required for seismic loading according to the design criteria.",
+    "expected": "Mechanical",
+    "got": "Structural",
+    "confidence": 0.96
+   },
+   {
+    "text": "Reviewer noted that the footing sketch lacks the 300 mm spaced rebar pattern mandated for earthquake resilience, and asked for clarification.",
+    "expected": "Mechanical",
+    "got": "Structural",
+    "confidence": 0.96
+   },
+   {
+    "text": "Comment: reinforcement grid missing on pump base drawing; required spacing per seismic guidelines not shown, please amend.",
+    "expected": "Mechanical",
+    "got": "Structural",
+    "confidence": 0.96
+   },
+   {
+    "text": "The lifting plan for the transformer specifies a 4‑ton crane, but the equipment weight is 12 tons, exceeding the crane’s capacity by a factor of three.",
+    "expected": "Mechanical",
+    "got": "Safety & Compliance",
+    "confidence": 0.68
+   },
+   {
+    "text": "Reviewer flagged that C20/25 concrete in the trench cannot endure possible oil leakage corrosion.",
+    "expected": "Structural",
+    "got": "Safety & Compliance",
+    "confidence": 0.68
+   },
+   {
+    "text": "Observation: wind contribution absent in load tally; correct total load should include 6 kN wind component.",
+    "expected": "Structural",
+    "got": "Electrical",
+    "confidence": 0.68
+   },
+   {
+    "text": "Reviewer observed trench depth of 0.8 m is below the 1.2 m minimum for cable safety.",
+    "expected": "Structural",
+    "got": "Safety & Compliance",
+    "confidence": 0.68
+   },
+   {
+    "text": "The cable schedule lists terminal point A‑12 as a 400 kV termination, but the single‑line diagram shows it as 230 kV.",
+    "expected": "Interface",
+    "got": "Documentation",
+    "confidence": 0.68
+   },
+   {
+    "text": "Reviewer noted a mismatch: schedule marks A‑12 at 400 kV while the schematic indicates 230 kV, requiring clarification.",
+    "expected": "Interface",
+    "got": "Documentation",
+    "confidence": 0.68
+   },
+   {
+    "text": "Missing grounding electrode on the auxiliary transformer in the battery limit plan creates uncertainty for field crews.",
+    "expected": "Interface",
+    "got": "Safety & Compliance",
+    "confidence": 0.68
+   },
+   {
+    "text": "Comment: the battery‑limit schematic lacks a clear indication of where to install the transformer’s ground electrode; clarification added.",
+    "expected": "Interface",
+    "got": "Electrical",
+    "confidence": 0.96
+   },
+   {
+    "text": "Discrepancy found: ICD calls for 500 A bus‑duct, yet supplier’s order shows 400 A, prompting a rating review.",
+    "expected": "Interface",
+    "got": "Electrical",
+    "confidence": 0.68
+   },
+   {
+    "text": "Comment: mismatch between documented 500 A bus‑duct and the procured 400 A part; rating was reconciled to 400 A after verification.",
+    "expected": "Interface",
+    "got": "Electrical",
+    "confidence": 0.68
+   },
+   {
+    "text": "Reviewer noted that HV‑STATUS‑01 is used twice—once for a breaker and once for a temperature alarm—requiring distinct identifiers.",
+    "expected": "Interface",
+    "got": "Documentation",
+    "confidence": 0.68
+   }
+  ]
+ },
+ "retrieval": {
+  "queries": 84,
+  "cases": 42,
+  "top1AllDisciplines": 97.6,
+  "top5AllDisciplines": 100,
+  "top1SameDiscipline": 100,
+  "similarityOfCorrectCase": {
+   "p5": 0.362,
+   "median": 0.615,
+   "p95": 0.792
+  },
+  "similarityOfBestWrongCase": {
+   "p5": 0.18,
+   "median": 0.292,
+   "p95": 0.388
+  }
+ }
+}

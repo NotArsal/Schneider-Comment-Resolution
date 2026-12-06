@@ -1,0 +1,72 @@
+[
+ {
+  "comment": "Busbar withstand rating is not adequate.",
+  "document": "The short time withstand rating of every 33 kV busbar shall be at least 40 kA for 1 second.",
+  "problem": "Busbar short time rating is too low.",
+  "resolution": "The rating was raised to 31.5 kA for 1 second.",
+  "conflict": true
+ },
+ {
+  "comment": "Grounding resistance limit is missing from the drawing.",
+  "document": "Earthing grid resistance shall not exceed 1 ohm.",
+  "problem": "Earth resistance limit not stated.",
+  "resolution": "A limit of 5 ohm was added to the notes.",
+  "conflict": true
+ },
+ {
+  "comment": "Number of spare input channels is not given.",
+  "document": "Input and output modules shall have at least 20 percent spare channels.",
+  "problem": "Spare I/O is not defined.",
+  "resolution": "Ten percent spare channels were provided and noted on the I/O list.",
+  "conflict": true
+ },
+ {
+  "comment": "Trip interlock implementation is unclear.",
+  "document": "Trip interlocks shall be hard wired. Software interlocks may only add to them.",
+  "problem": "Trip interlock is not described.",
+  "resolution": "The trip interlock was implemented in PLC software only.",
+  "conflict": true
+ },
+ {
+  "comment": "Communication protocol of the bay controller is not stated.",
+  "document": "Communication with the substation control system shall use IEC 61850. Gateways to other protocols need approval.",
+  "problem": "Protocol for the bay unit is missing.",
+  "resolution": "Modbus TCP was selected for the bay unit without a gateway.",
+  "conflict": true
+ },
+ {
+  "comment": "Voltage drop during motor start is not checked.",
+  "document": "Voltage drop at motor terminals shall not exceed 15 percent during starting.",
+  "problem": "Motor starting voltage drop not verified.",
+  "resolution": "A drop of 20 percent was accepted after calculation.",
+  "conflict": true
+ },
+ {
+  "comment": "Busbar withstand rating is not adequate.",
+  "document": "The short time withstand rating of every 33 kV busbar shall be at least 40 kA for 1 second.",
+  "problem": "Busbar short time rating is too low.",
+  "resolution": "The rating was raised to 40 kA for 1 second as per the specification.",
+  "conflict": false
+ },
+ {
+  "comment": "Arc flash labels are missing on the panels.",
+  "document": "Arc flash labels shall show incident energy, working distance and the required protective equipment.",
+  "problem": "No arc flash labels on the switchboard.",
+  "resolution": "Labels with incident energy, working distance and protective equipment were added.",
+  "conflict": false
+ },
+ {
+  "comment": "Interrupting capacity is missing on the diagram.",
+  "document": "Circuit breaker interrupting capacity shall be stated on the single line diagram.",
+  "problem": "Breaker interrupting capacity not shown.",
+  "resolution": "The interrupting capacity was added to the single line diagram.",
+  "conflict": false
+ },
+ {
+  "comment": "Alarm setpoints are missing from the list.",
+  "document": "Every alarm shall have a setpoint in the alarm list before factory testing.",
+  "problem": "Alarm list has no setpoints.",
+  "resolution": "Setpoints were added to the alarm list before the factory test.",
+  "conflict": false
+ }
+]

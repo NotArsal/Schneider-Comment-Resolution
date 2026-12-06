@@ -1,0 +1,39 @@
+{
+ "at": "2026-12-02T23:27:31.024Z",
+ "set": "SYNTHETIC",
+ "model": "openai/gpt-oss-120b",
+ "positives": 28,
+ "answered": 27,
+ "citedRightCase": 27,
+ "badCitation": 0,
+ "inventedValue": 0,
+ "negatives": 14,
+ "refused": 13,
+ "conflicts": 6,
+ "conflictsFound": 6,
+ "agreements": 4,
+ "falseConflicts": 0,
+ "examples": [
+  {
+   "kind": "negative",
+   "comment": "Comment highlighted missing protection coordination data on the feeder, which hindered fault current validation.",
+   "cases": [
+    "The relay settings sheet for the transformer differential protection uses a 20% slope, but the transformer’s in‑rush current characteristics require a 40% slope to avoid nuisance tripping.",
+    "The UPS load analysis assumes a 0.8 power factor for all equipment, but several critical loads operate at 0.95 power factor, inflating the required battery capacity.",
+    "The short‑circuit study for the 33 kV busbar uses a source impedance of 0.12 pu, but the utility’s latest data indicates 0.08 pu, resulting in an over‑conservative breaker rating."
+   ],
+   "same_issue": [
+    "K10"
+   ],
+   "draft": "The feeder protection coordination data should be added and validated using the same approach applied to the transformer differential protection in the earlier case [K10]. Adjust the relay settings as needed, recalculate coordination, and update the protection coordination report. Please confirm that the coordination data for the feeder will be prepared and verified following this method."
+  },
+  {
+   "kind": "positive",
+   "comment": "Reviewer observed that the high alarm limit for the temperature sensor surpasses the maximum permissible temperature outlined in the specification.",
+   "case": "The SCADA alarm configuration sets the high‑high alarm for the pressure transmitter at 120 psi, exceeding the design maximum of 110 psi specified in the process specification.",
+   "same_issue": [],
+   "draft": "",
+   "odd": []
+  }
+ ]
+}

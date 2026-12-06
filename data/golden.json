@@ -1,0 +1,310 @@
+{
+ "Electrical": [
+  {
+   "problem": "The single-line diagram omits the protective coordination study for the 13.8 kV feeder, making fault current verification impossible.",
+   "resolution": "The coordination study was performed, fault currents calculated, and the diagram updated to include relay settings and breaker ratings, satisfying the review requirement.",
+   "governing_ref": "STD-EL-2025-01 – Protective Coordination Guidelines for Substation Designs",
+   "similar_1": "Reviewer noted the lack of a coordination analysis for the 13.8 kV circuit, preventing proper fault level assessment.",
+   "similar_2": "Comment highlighted missing protection coordination data on the feeder, which hindered fault current validation."
+  },
+  {
+   "problem": "Cable schedule lists XLPE 240 mm² conductors for the motor load, but the motor specification requires 300 mm² copper conductors for acceptable voltage drop.",
+   "resolution": "Cable sizes were revised to 300 mm² copper, schedule entries corrected, and the voltage drop calculations re‑run, confirming compliance with the motor’s requirements.",
+   "governing_ref": "ELEC‑SPEC‑2024‑07 – Cable Sizing and Voltage Drop Criteria for Industrial Motors",
+   "similar_1": "The draft schedule incorrectly assigned 240 mm² XLPE to the motor, whereas the design calls for 300 mm² copper to meet drop limits.",
+   "similar_2": "Review flagged that the motor’s cable was undersized; the spec demands larger copper conductors to satisfy voltage drop constraints."
+  },
+  {
+   "problem": "The grounding grid resistance is reported as 3 Ω, exceeding the project limit of 1 Ω for personnel safety in the control building area.",
+   "resolution": "Additional ground rods and a copper mesh were installed, resistance measured at 0.8 Ω, and the documentation was updated to reflect the improved grounding system.",
+   "governing_ref": "GRND‑CODE‑2023‑12 – Grounding Resistance Requirements for Substation Facilities",
+   "similar_1": "Reviewer observed that the measured earth resistance of 3 Ω surpasses the 1 Ω threshold mandated for safe operation.",
+   "similar_2": "Comment indicated the grounding system does not meet the 1 Ω limit, posing a risk to personnel in the control room."
+  },
+  {
+   "problem": "The relay settings sheet for the transformer differential protection uses a 20% slope, but the transformer’s in‑rush current characteristics require a 40% slope to avoid nuisance tripping.",
+   "resolution": "Differential relay slope was adjusted to 40%, settings recalculated, and the protection coordination report was regenerated, eliminating the previous mismatch.",
+   "governing_ref": "PROT‑REL‑2022‑05 – Differential Protection Settings for Power Transformers",
+   "similar_1": "The submitted settings applied a 20% slope, which is insufficient given the transformer's high in‑rush profile; a 40% slope is needed.",
+   "similar_2": "Reviewer pointed out that the differential protection slope is too low for the transformer’s characteristics, risking unnecessary trips."
+  },
+  {
+   "problem": "The UPS load analysis assumes a 0.8 power factor for all equipment, but several critical loads operate at 0.95 power factor, inflating the required battery capacity.",
+   "resolution": "Load tables were updated with actual power factors, battery sizing recalculated, and the UPS specification revised to reflect the corrected capacity requirements.",
+   "governing_ref": "UPS‑DESIGN‑2026‑03 – Power Factor Assumptions and Battery Sizing Methodology",
+   "similar_1": "The analysis used a uniform 0.8 PF, overlooking that key loads run at 0.95 PF, which overstated the needed battery bank size.",
+   "similar_2": "Comment noted the assumption of 0.8 power factor for all devices, whereas many critical loads have a higher PF, affecting UPS sizing."
+  },
+  {
+   "problem": "The short‑circuit study for the 33 kV busbar uses a source impedance of 0.12 pu, but the utility’s latest data indicates 0.08 pu, resulting in an over‑conservative breaker rating.",
+   "resolution": "Source impedance was corrected to 0.08 pu, the fault currents recomputed, and breaker selections updated to the appropriate ratings, aligning with the utility’s data.",
+   "governing_ref": "SC‑CALC‑2025‑09 – Short‑Circuit Calculation Procedure for High‑Voltage Systems",
+   "similar_1": "Reviewer found the SC analysis employed 0.12 pu source impedance, whereas the utility now provides 0.08 pu, leading to oversized protection devices.",
+   "similar_2": "Comment highlighted that the short‑circuit model used an outdated impedance value, causing unnecessarily large breaker specifications."
+  }
+ ],
+ "Instrumentation & Control": [
+  {
+   "problem": "The PLC ladder logic diagram lacks a debounce timer for the start‑stop pushbuttons, which may cause unintended rapid toggling under noisy conditions.",
+   "resolution": "A 150 ms debounce timer was added to each start‑stop input in the ladder program, and the logic was re‑compiled and tested on the test bench to verify stable operation.",
+   "governing_ref": "IEC‑60870‑5‑104‑Rev3‑Section7.2.1",
+   "similar_1": "Reviewer noted missing anti‑bounce circuitry on the operator keys, risking false trips during electrical noise spikes.",
+   "similar_2": "Comment highlighted absence of input filtering for start/stop switches, which could lead to spurious toggles in a harsh environment."
+  },
+  {
+   "problem": "The SCADA alarm configuration sets the high‑high alarm for the pressure transmitter at 120 psi, exceeding the design maximum of 110 psi specified in the process specification.",
+   "resolution": "The alarm set‑point was corrected to 108 psi, a safety margin below the 110 psi limit, and the change was propagated to all redundant SCADA servers after a formal change request.",
+   "governing_ref": "ISA‑84‑2005‑Clause4.3.5",
+   "similar_1": "Alarm threshold for the flow meter was programmed above the allowable maximum, contradicting the process design limits.",
+   "similar_2": "Reviewer observed that the high alarm limit for the temperature sensor surpasses the maximum permissible temperature outlined in the specification."
+  },
+  {
+   "problem": "The HMI screen for the valve control panel does not display the current position feedback, only the command status, making operator verification impossible.",
+   "resolution": "A real‑time position indicator was added to the HMI graphic, linked to the valve's feedback tag, and the screen layout was updated to include a numeric read‑out and status color coding.",
+   "governing_ref": "IEC‑61850‑7‑4‑AnnexB‑v2",
+   "similar_1": "Operator interface lacks visual feedback of the actual valve stem position, showing only the open/close command state.",
+   "similar_2": "The control panel graphic omits the real‑time valve position, providing only the setpoint, which hinders situational awareness."
+  },
+  {
+   "problem": "The instrument loop wiring diagram shows a 4‑20 mA current loop terminated with a 250 Ω resistor, but the transmitter output specification requires a 120 Ω termination.",
+   "resolution": "The termination resistor value was changed to 120 Ω in the schematic, the physical wiring was updated on‑site, and a loop test confirmed proper signal integrity across the full range.",
+   "governing_ref": "ANSI‑C37‑2‑2009‑Fig12",
+   "similar_1": "Loop diagram indicates an incorrect termination resistance, conflicting with the transmitter's required 120 Ω load.",
+   "similar_2": "Reviewer found a mismatched resistor value in the current loop schematic, which does not meet the device's termination specifications."
+  },
+  {
+   "problem": "The safety interlock logic does not include a failsafe condition for loss of communication between the PLC and the remote I/O module, potentially leaving the system in an unsafe state.",
+   "resolution": "A watchdog routine was implemented to monitor communication health; on loss, the interlock forces all critical outputs to a safe state, and the change was validated through simulated link failures.",
+   "governing_ref": "NFPA‑70E‑2023‑Clause5.4.2",
+   "similar_1": "Missing safe‑state handling for network dropout between controller and remote I/O could permit hazardous operation.",
+   "similar_2": "The interlock scheme lacks a contingency for communication loss, which may result in undefined actuator behavior."
+  },
+  {
+   "problem": "The sensor specification lists a 4‑20 mA output but the selected model provides a 0‑10 V signal, creating a mismatch with the analog input module configured for current signals.",
+   "resolution": "The sensor was replaced with a 4‑20 mA version matching the input module, wiring was revised accordingly, and the configuration was updated in the PLC tag database to reflect the correct scaling.",
+   "governing_ref": "ISO‑9001‑2015‑AnnexC‑7.2",
+   "similar_1": "Chosen transmitter outputs voltage while the acquisition card expects current, leading to incompatible signal types.",
+   "similar_2": "Reviewer identified a signal type discrepancy: the device provides 0‑10 V but the downstream module is set for 4‑20 mA."
+  }
+ ],
+ "Mechanical": [
+  {
+   "problem": "The pump foundation drawing omits reinforcement bars at the 300 mm spacing required for seismic loading according to the design criteria.",
+   "resolution": "The design team added the missing reinforcement detail to the foundation drawing, updated the bar schedule, and re‑issued the drawing with a new revision number after confirming compliance with the seismic design code.",
+   "governing_ref": "MECH‑STD‑2025‑PUMP‑001 Rev.2",
+   "similar_1": "Reviewer noted that the footing sketch lacks the 300 mm spaced rebar pattern mandated for earthquake resilience, and asked for clarification.",
+   "similar_2": "Comment: reinforcement grid missing on pump base drawing; required spacing per seismic guidelines not shown, please amend."
+  },
+  {
+   "problem": "The HVAC duct layout shows a 500 mm diameter transition without a gradual taper, causing excessive velocity and noise in the control room.",
+   "resolution": "A smooth 1:4 tapered transition was inserted into the duct model, the air‑flow calculations were re‑run, and the revised layout was submitted with acoustic analysis confirming acceptable noise levels.",
+   "governing_ref": "HVAC‑GUIDE‑2024‑Duct‑Transition‑03",
+   "similar_1": "Observation: abrupt 500 mm duct step creates high velocity; suggest implementing a gradual taper to meet noise criteria.",
+   "similar_2": "Comment: direct step change in duct size will increase turbulence; need a tapered reducer to control sound pressure."
+  },
+  {
+   "problem": "The valve tag list assigns a butterfly valve to a service that requires a full‑port ball valve for isolation and leak‑tight performance.",
+   "resolution": "The specification was corrected to replace the butterfly valve with a 150 mm full‑port ball valve, the tag number was updated, and the procurement package was revised accordingly.",
+   "governing_ref": "VAL‑SPEC‑2023‑ISO‑07",
+   "similar_1": "Reviewer pointed out that a butterfly valve is unsuitable for this line; a full‑port ball valve is required for proper isolation.",
+   "similar_2": "Comment: selected valve type does not meet leak‑tight isolation needs; replace with full‑port ball valve."
+  },
+  {
+   "problem": "The piping isometry fails to include a stress‑relief bend at the junction where the 90° elbow connects to a rigid support, violating the thermal expansion requirements.",
+   "resolution": "A 30 mm radius stress‑relief bend was added to the isometric, the pipe stress analysis was updated, and the drawing set was reissued with the corrected detail.",
+   "governing_ref": "PIP‑ANAL‑2022‑STRESS‑15",
+   "similar_1": "Note: missing stress‑relief bend at elbow‑support intersection; thermal expansion not accommodated.",
+   "similar_2": "Comment: junction lacks appropriate bend for expansion; add a relief radius to satisfy stress criteria."
+  },
+  {
+   "problem": "The lifting plan for the transformer specifies a 4‑ton crane, but the equipment weight is 12 tons, exceeding the crane’s capacity by a factor of three.",
+   "resolution": "The lifting plan was revised to assign a 20‑ton crane, updated the rigging configuration, and obtained the necessary lift certification before proceeding.",
+   "governing_ref": "LIFT‑PLAN‑2025‑TRANS‑04",
+   "similar_1": "Reviewer highlighted that the crane rating is insufficient for the 12‑ton transformer; recommend selecting a higher‑capacity crane.",
+   "similar_2": "Comment: crane capacity mismatch—current crane cannot handle the load; upgrade to appropriate rating."
+  },
+  {
+   "problem": "The vibration analysis report omits the critical speed calculation for the new centrifugal pump, which is essential to avoid resonant conditions.",
+   "resolution": "A critical speed calculation was performed, incorporated into the vibration report, and the pump operating range was adjusted to stay clear of the identified resonant frequency.",
+   "governing_ref": "VIB‑ANAL‑2024‑PUMP‑09",
+   "similar_1": "Observation: missing critical speed assessment for the pump; required to prevent resonance during operation.",
+   "similar_2": "Comment: vibration report lacks analysis of pump’s critical speed; must include to ensure safe operating band."
+  }
+ ],
+ "Structural": [
+  {
+   "problem": "The footing dimensions on drawing S-101 are insufficient to accommodate the specified 250 kN axial load from the transformer foundation.",
+   "resolution": "The design engineer increased the footing width by 300 mm and depth by 200 mm, verified against the load combinations, and updated the drawing with new reinforcement details.",
+   "governing_ref": "STD-STR-2025-04: Foundation Design Requirements for Substation Equipment",
+   "similar_1": "Reviewer noted the slab size on sheet A‑3 cannot sustain the 250 kN vertical force indicated for the transformer pad.",
+   "similar_2": "Comment: footing area shown in plan X‑12 is too small for the prescribed axial load; redesign required."
+  },
+  {
+   "problem": "The anchor bolt pattern for the 150‑ton steel column does not match the bolt spacing requirements in the seismic provisions of the project specs.",
+   "resolution": "Anchor bolt layout was revised to a 600 mm × 600 mm grid, complying with seismic clause, and the detail was re‑issued with corrected bolt size and grade.",
+   "governing_ref": "SEC-ENG-2023-07: Seismic Design Criteria for Structural Connections",
+   "similar_1": "The bolt arrangement for the heavy column fails to meet the seismic spacing rules outlined in the specification.",
+   "similar_2": "Observation: anchor bolt distribution on the column detail does not satisfy the required seismic pattern; update needed."
+  },
+  {
+   "problem": "The concrete grade specified for the trench backfill is C20/25, which is inadequate for the anticipated chemical exposure from nearby transformer oil spills.",
+   "resolution": "Concrete mix was upgraded to C30/37 with added sulfate‑resistant cement, and the specification note was amended to reflect the higher durability requirement.",
+   "governing_ref": "MAT-CON-2022-11: Chemical Resistance Requirements for Substation Concrete Works",
+   "similar_1": "Reviewer flagged that C20/25 concrete in the trench cannot endure possible oil leakage corrosion.",
+   "similar_2": "Comment: trench backfill concrete grade is too low for chemical exposure; recommend C30/37 with sulfate protection."
+  },
+  {
+   "problem": "The load calculation for the overhead busbar support omitted the wind load component, resulting in an understated total load of 12 kN instead of 18 kN.",
+   "resolution": "Wind pressure was incorporated per IEC 60909, raising the total design load to 18 kN; the support size and bolt selection were adjusted accordingly and documented.",
+   "governing_ref": "ELC-STD-2021-09: Wind Load Assessment for Substation Equipment Supports",
+   "similar_1": "The analysis missed wind effects, under‑estimating the bus support load by six kilonewtons.",
+   "similar_2": "Observation: wind contribution absent in load tally; correct total load should include 6 kN wind component."
+  },
+  {
+   "problem": "The trench depth shown on drawing T‑04 is only 0.8 m, which does not meet the minimum 1.2 m burial depth required for underground cable protection.",
+   "resolution": "Trench depth was increased to 1.25 m across the entire route, and the plan was revised to include protective sand bedding and warning tape as per the standards.",
+   "governing_ref": "CIV-ENG-2024-02: Minimum Burial Depth Guidelines for Substation Underground Cables",
+   "similar_1": "Reviewer observed trench depth of 0.8 m is below the 1.2 m minimum for cable safety.",
+   "similar_2": "Comment: trench profile on sheet B‑5 fails to achieve required burial depth; redesign necessary."
+  },
+  {
+   "problem": "The reinforcement schedule for the concrete slab lacks stirrups in the high‑stress zone near the transformer bearing pads, contrary to the detailing rules.",
+   "resolution": "Stirrups were added at 150 mm spacing in the identified high‑stress region, and the reinforcement drawing was updated to reflect the new detailing per the code.",
+   "governing_ref": "REINF-DET-2023-15: Detailing Requirements for Reinforced Concrete Slabs Under Heavy Loads",
+   "similar_1": "The slab reinforcement drawing omits transverse bars where the transformer pads impose concentrated loads.",
+   "similar_2": "Observation: missing stirrups in the slab area beneath bearing pads; reinforcement detail must be corrected."
+  }
+ ],
+ "Safety & Compliance": [
+  {
+   "problem": "The single‑line diagram omits the required arc‑flash study reference for the 13.8 kV MV panel, violating NFPA 70E compliance.",
+   "resolution": "The engineer inserted the missing arc‑flash study citation, updated the diagram legend, and redistributed the revised drawing set to all reviewers.",
+   "governing_ref": "DOC‑SFC‑2024‑ARF‑001",
+   "similar_1": "Reviewer noted the lack of a documented fault‑current analysis for the medium voltage switchgear, which is mandatory per safety standards.",
+   "similar_2": "Comment highlighted that the design package does not contain the required energy‑release assessment for the 13.8 kV equipment, breaching regulatory guidelines."
+  },
+  {
+   "problem": "The hazardous‑area classification for Zone 2 around the transformer room is missing, and no IEC 60079‑10‑1 labeling is shown on the layout.",
+   "resolution": "A qualified hazardous‑area specialist performed a site survey, added the Zone 2 boundary, applied the appropriate IEC markings, and issued an updated layout drawing.",
+   "governing_ref": "HA‑ZONE‑2023‑REV‑07",
+   "similar_1": "Comment indicated the absence of explosion‑risk zones in the vicinity of the pump station, requiring proper classification and signage.",
+   "similar_2": "Reviewer pointed out that the design lacks the necessary ATEX zone demarcations for the area surrounding the diesel generators."
+  },
+  {
+   "problem": "Fire‑suppression system specifications list a water‑mist type without confirming compatibility with the installed electrical equipment, contravening the plant’s fire‑code.",
+   "resolution": "The design team consulted the equipment manufacturers, verified water‑mist suitability, documented the approval, and amended the fire‑protection specification accordingly.",
+   "governing_ref": "FIRE‑SPEC‑2022‑WM‑003",
+   "similar_1": "The comment raised concern that the sprinkler system type selected may damage sensitive control panels, which is not addressed in the submission.",
+   "similar_2": "Reviewer observed that the chosen fire‑extinguishing agent was not cross‑checked against the rated insulation of the switchgear, violating internal fire policies."
+  },
+  {
+   "problem": "Emergency‑stop (E‑stop) locations on the control panel layout do not meet the 1.2 m maximum distance requirement stipulated in IEC 60204‑1.",
+   "resolution": "Layout engineers repositioned the E‑stop buttons, added additional units where needed, and updated the wiring diagrams to reflect the new placement.",
+   "governing_ref": "EM‑STOP‑GUIDE‑2021‑01",
+   "similar_1": "The reviewer flagged that the stop switches are spaced too far apart, exceeding the permissible reach distance for safe operation.",
+   "similar_2": "Comment noted that the current arrangement of emergency shutdown devices does not satisfy the mandated proximity limits outlined in the standard."
+  },
+  {
+   "problem": "Escape‑route drawings lack clearly marked assembly points and do not indicate the required illuminated exit signs per OSHA 1910.36.",
+   "resolution": "The drafting team added assembly‑point symbols, incorporated illuminated signage locations, and released a corrected egress plan to the safety coordinator.",
+   "governing_ref": "EVAC‑PLAN‑2025‑OSHA‑A1",
+   "similar_1": "Reviewer observed that the evacuation map fails to show gathering locations and missing exit‑lighting fixtures, which are mandatory.",
+   "similar_2": "Comment highlighted that the current floor plan does not display the required illuminated way‑finding signs or designated muster areas."
+  },
+  {
+   "problem": "The SIL‑2 safety instrumented system (SIS) functional specification does not include the required proof‑test interval and maintenance schedule, breaching IEC 61511 compliance.",
+   "resolution": "A reliability engineer added the missing test interval, defined the maintenance tasks, and incorporated them into the SIS specification document, which was then re‑approved.",
+   "governing_ref": "SIL‑SPEC‑2023‑IEC‑61511‑04",
+   "similar_1": "Comment indicated that the safety‑instrumented function lacks documented periodic testing requirements, contrary to the functional safety standard.",
+   "similar_2": "Reviewer pointed out the omission of a maintenance timetable for the SIL‑2 system, which is required for compliance with IEC 61511."
+  }
+ ],
+ "Documentation": [
+  {
+   "problem": "The title block on Sheet A-101 lacks the project name and revision date, making it impossible to identify the drawing version.",
+   "resolution": "The title block was updated to include the full project name, current revision number, and the correct revision date, matching the template requirements.",
+   "governing_ref": "STD-ENG-DRW-001 Rev.3",
+   "similar_1": "Reviewer noted the missing project identifier and date in the title area of the schematic, which needs correction.",
+   "similar_2": "Comment: Title block does not display the drawing's revision stamp or project title; please amend accordingly."
+  },
+  {
+   "problem": "Page numbers are sequential on the first ten pages but restart at 1 on page 11, causing confusion in the document set.",
+   "resolution": "Page numbering was renumbered continuously from the first to the last sheet, and the index was regenerated to reflect the corrected sequence.",
+   "governing_ref": "DOC-MAN-REF-004 Rev.2",
+   "similar_1": "The pagination resets after page ten; the continuation should follow the initial sequence.",
+   "similar_2": "Observed a break in page numbering at sheet eleven; please ensure a single continuous numbering scheme."
+  },
+  {
+   "problem": "The legend on the protection relay diagram uses ambiguous symbols for contactor status, which are not defined elsewhere in the document.",
+   "resolution": "A new legend entry was added defining each contactor status symbol, and all instances on the diagram were verified for consistency with the legend.",
+   "governing_ref": "IEC-61850-7-4 Annex B",
+   "similar_1": "Symbols indicating coil energization are unclear; a clear definition in the legend is required.",
+   "similar_2": "The diagram includes undefined icons for relay states; please provide explicit legend entries."
+  },
+  {
+   "problem": "Several references to IEC 61850 in the cable schedule are misspelled as “IEE 61850,” leading to potential misinterpretation.",
+   "resolution": "All occurrences of the typo were corrected to the proper “IEC 61850” designation, and a spell‑check pass was performed on the entire schedule.",
+   "governing_ref": "REF-GUIDE-IEC-61850 Rev.1",
+   "similar_1": "The document repeatedly writes “IEE” instead of the correct standard code, which must be fixed.",
+   "similar_2": "Typographical error found in standard citation; replace “IEE 61850” with the accurate “IEC 61850.”"
+  },
+  {
+   "problem": "Revision cloud on the grounding layout overlaps critical dimensions, obscuring the numeric values required for installation.",
+   "resolution": "The revision cloud was repositioned to a clear area, and the affected dimensions were re‑annotated to ensure legibility without overlapping graphics.",
+   "governing_ref": "DRAWING-STANDARD-REV-007",
+   "similar_1": "The amendment highlight covers essential measurement text, making it unreadable; move it aside.",
+   "similar_2": "Clouded revision marks conceal dimension numbers; adjust cloud placement and redo annotations."
+  },
+  {
+   "problem": "The document index lists “Section 4.3 – Control Panel Layout” but the actual drawing set contains no such section, causing navigation issues.",
+   "resolution": "The index entry was removed and the remaining sections renumbered; a cross‑check confirmed that all listed sections now correspond to existing drawings.",
+   "governing_ref": "DOC-INDEX-GUIDELINE-02 Rev.5",
+   "similar_1": "Index references a non‑existent control panel chapter; delete or correct the entry.",
+   "similar_2": "Found an index item for a missing Section 4.3; adjust the table of contents to reflect actual content."
+  }
+ ],
+ "Interface": [
+  {
+   "problem": "The cable schedule lists terminal point A‑12 as a 400 kV termination, but the single‑line diagram shows it as 230 kV.",
+   "resolution": "The engineering team cross‑checked both documents, corrected the cable schedule to 230 kV, updated the drawing revision, and redistributed the revised files to all stakeholders.",
+   "governing_ref": "INT‑DOC‑001 Rev. 3 – Interface Coordination Guidelines",
+   "similar_1": "Reviewer noted a mismatch: schedule marks A‑12 at 400 kV while the schematic indicates 230 kV, requiring clarification.",
+   "similar_2": "Comment: terminal A‑12 voltage rating differs between the cable list (400 kV) and the one‑line diagram (230 kV); please align them."
+  },
+  {
+   "problem": "Interface signal specification for the generator trip relay uses IEC‑61850, but the vendor’s control system only supports DNP3 protocol.",
+   "resolution": "The requirement was revised to DNP3, a technical addendum was issued, and the vendor confirmed compliance after firmware update, eliminating the protocol conflict.",
+   "governing_ref": "INT‑PROT‑042 – Signal Protocol Compatibility Matrix",
+   "similar_1": "The trip relay communication was defined as IEC‑61850, yet the supplier’s controller only implements DNP3, causing an incompatibility.",
+   "similar_2": "Observation: mismatch between specified IEC‑61850 for generator trip and the vendor’s DNP3‑only interface; protocol change was necessary."
+  },
+  {
+   "problem": "The battery limit drawing omits the grounding electrode location for the auxiliary transformer, leading to ambiguous installation instructions.",
+   "resolution": "A supplemental detail was added showing the exact grounding electrode position, the drawing revision was logged, and the change was communicated to the construction team.",
+   "governing_ref": "INT‑DRAW‑078 – Battery Limit Layout Standards",
+   "similar_1": "Missing grounding electrode on the auxiliary transformer in the battery limit plan creates uncertainty for field crews.",
+   "similar_2": "Comment: the battery‑limit schematic lacks a clear indication of where to install the transformer’s ground electrode; clarification added."
+  },
+  {
+   "problem": "Tie‑in point between the contractor’s switchgear and the customer’s busbar is defined at 10 m, but site survey shows only 6 m clearance available.",
+   "resolution": "The tie‑in location was shifted 4 m closer to the busbar, the layout drawing was updated, and a revised clearance analysis confirmed compliance with safety distances.",
+   "governing_ref": "INT‑CLEAR‑015 – Minimum Clearance Requirements for Electrical Interfaces",
+   "similar_1": "Survey revealed insufficient space for the planned 10 m tie‑in; only 6 m exists, necessitating relocation.",
+   "similar_2": "Observation: the intended tie‑in distance exceeds actual site clearance; adjustment of position was required to meet the 6 m limit."
+  },
+  {
+   "problem": "The interface control document lists a 500 A bus‑duct rating, but the contractor’s procurement list specifies a 400 A rating for the same component.",
+   "resolution": "The bus‑duct specification was downgraded to 400 A after load analysis confirmed adequacy, the ICD was amended, and all parties signed off the updated rating.",
+   "governing_ref": "INT‑SPEC‑203 – Interface Component Rating Consistency Procedure",
+   "similar_1": "Discrepancy found: ICD calls for 500 A bus‑duct, yet supplier’s order shows 400 A, prompting a rating review.",
+   "similar_2": "Comment: mismatch between documented 500 A bus‑duct and the procured 400 A part; rating was reconciled to 400 A after verification."
+  },
+  {
+   "problem": "Signal label “HV‑STATUS‑01” is assigned to both a breaker status and a transformer temperature alarm, causing duplicate identifier confusion.",
+   "resolution": "The duplicate label was renamed to “HV‑BRK‑STAT‑01” for the breaker and “HV‑TR‑TMP‑01” for the temperature alarm; the label list and associated drawings were refreshed and redistributed.",
+   "governing_ref": "INT‑LABEL‑009 – Unique Identifier Assignment for Interface Signals",
+   "similar_1": "Two different signals share the tag HV‑STATUS‑01, one for breaker status and another for temperature, leading to ambiguity.",
+   "similar_2": "Reviewer noted that HV‑STATUS‑01 is used twice—once for a breaker and once for a temperature alarm—requiring distinct identifiers."
+  }
+ ]
+}
