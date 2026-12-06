@@ -1,0 +1,51 @@
+{
+  "name": "engineering-comment-platform",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -H 127.0.0.1",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "db:up": "docker compose up -d --wait",
+    "db:setup": "node --env-file=.env.local db/setup.ts",
+    "db:migrate": "node --env-file=.env.local db/setup.ts --migrate",
+    "db:reset": "node --env-file=.env.local db/setup.ts --reset",
+    "db:demo": "node --env-file=.env.local db/demo.ts",
+    "platform-admin": "node --env-file=.env.local db/setup.ts --platform-admin",
+    "worker": "node --env-file=.env.local scripts/worker.ts",
+    "load-test": "node --env-file=.env.local scripts/load-test.ts",
+    "ai:label": "node --env-file=.env.local scripts/label.ts",
+    "ai:evaluate-drafts": "node --env-file=.env.local scripts/evaluate-drafts.ts",
+    "ai:train": "node --env-file=.env.local scripts/train-classifier.ts",
+    "ai:evaluate": "node --env-file=.env.local scripts/evaluate.ts",
+    "test": "node --env-file=.env.local --test --test-concurrency=1 tests/*.test.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
+    "@aws-sdk/client-bedrock-runtime": "^3.1184.0",
+    "@aws-sdk/client-eventbridge": "^3.1184.0",
+    "@aws-sdk/client-s3": "^3.1184.0",
+    "@aws-sdk/client-sqs": "^3.1184.0",
+    "@huggingface/transformers": "^4.3.2",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "exceljs": "^4.4.0",
+    "next": "^16.5.0",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.6",
+    "tesseract.js": "^7.0.0",
+    "unpdf": "^2.2.3"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.3",
+    "typescript": "~5.9"
+  },
+  "overrides": {
+    "uuid": "^11.1.1"
+  }
+}

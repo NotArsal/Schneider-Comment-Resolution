@@ -1,0 +1,11 @@
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.env
+.env.local
+storage/
+backups/
+models/
+.terraform/
+*.tfvars

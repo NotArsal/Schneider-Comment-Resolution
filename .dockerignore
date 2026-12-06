@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+.env
+.env.*
+backups
+storage
+models
+tests
+*.pdf
+.claude
+infra
+.github
+docs

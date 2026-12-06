@@ -1,0 +1,7 @@
+# Secret scan (22). The default rules, without folders that are never committed.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Never committed (see .gitignore)"
+paths = ['''(^|/)node_modules/''', '''(^|/)\.next/''', '''(^|/)\.env(\.local)?$''', '''(^|/)(storage|backups|models)/''', '''tsconfig\.tsbuildinfo$''']
