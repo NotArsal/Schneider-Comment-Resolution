@@ -1,0 +1,76 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:-ecp_local_dev_only}
+      POSTGRES_DB: ecp
+    ports:
+      - "127.0.0.1:5433:5432" # local machine only
+    volumes:
+      - ecp-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ecp"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # The services below start only when asked for.
+
+  # Backups: docker compose run --rm backup once, or docker compose --profile backup up -d for one every 15 minutes.
+  backup:
+    profiles: [backup]
+    image: pgvector/pgvector:pg17 # the same version as the database
+    entrypoint: ["bash", "/backup.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: ${DB_OWNER_PASSWORD:-ecp_local_dev_only}
+      PGDATABASE: ${BACKUP_DATABASE:-ecp}
+      S3_BUCKET: ${S3_BUCKET:-}
+      BACKUP_MINUTES: ${BACKUP_MINUTES:-10}
+      BACKUP_CHECK_HOURS: ${BACKUP_CHECK_HOURS:-24}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
+    volumes:
+      - ./scripts/backup.sh:/backup.sh:ro
+      - ./storage:/storage:ro
+      - ./backups:/backups # copy this folder to another machine: a backup on the same disk does not survive the disk
+    depends_on:
+      db: { condition: service_healthy }
+    restart: unless-stopped
+
+  # Virus scanner: docker compose --profile scan up -d, then CLAMAV_HOST=127.0.0.1 in .env.local. Needs about 2 GB of memory.
+  clamav:
+    profiles: [scan]
+    image: clamav/clamav:1.5
+    environment:
+      CLAMD_CONF_StreamMaxLength: 260M # a little more than MAX_UPLOAD_MB; its own default is 25 MB
+      CLAMD_CONF_MaxFileSize: 260M # 100 MB otherwise
+      CLAMD_CONF_MaxScanSize: 1000M # what is inside an archive counts too
+      CLAMD_CONF_AlertExceedsMax: "yes" # what it cannot look into is refused, not passed
+    ports:
+      - "127.0.0.1:3310:3310"
+    volumes:
+      - ecp-clamav:/var/lib/clamav # the virus signatures, refreshed by the image itself
+    restart: unless-stopped
+
+  # Background jobs in their own process: docker compose --profile worker up -d, and WORKER=off for the web server.
+  worker:
+    profiles: [worker]
+    build: .
+    command: ["node", "scripts/worker.ts"]
+    env_file: .env.local
+    environment:
+      DATABASE_URL: ${WORKER_DATABASE_URL:-postgres://ecp_app:ecp_app_local_dev_only@db:5432/ecp}
+      DATABASE_OWNER_URL: "" # a worker never changes tables
+      STORAGE_DIR: /data/storage
+    volumes:
+      - ./storage:/data/storage
+    healthcheck:
+      disable: true # the image's check asks the web server
+    depends_on:
+      db: { condition: service_healthy }
+    restart: unless-stopped
+
+volumes:
+  ecp-data:
+  ecp-clamav:
