@@ -5,3 +5,7 @@ useDefault = true
 [[allowlists]]
 description = "Never committed (see .gitignore)"
 paths = ['''(^|/)node_modules/''', '''(^|/)\.next/''', '''(^|/)\.env(\.local)?$''', '''(^|/)(storage|backups|models)/''', '''tsconfig\.tsbuildinfo$''']
+
+[[allowlists]]
+description = "Made-up key that tests the redaction of secrets"
+regexes = ['''^abcd1234efgh$''']

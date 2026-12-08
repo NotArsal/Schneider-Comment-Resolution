@@ -46,6 +46,10 @@
     "typescript": "~5.9"
   },
   "overrides": {
-    "uuid": "^11.1.1"
+    "uuid": "^11.1.1",
+    "unzipper": "^0.12.5",
+    "archiver-utils": {
+      "glob": "^14.0.6"
+    }
   }
 }
