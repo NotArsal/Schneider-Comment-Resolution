@@ -11,13 +11,12 @@ import { openProposals } from '@/lib/governance.ts';
 import { openAlerts } from '@/lib/monitor.ts';
 import { listNotifications, unreadCount } from '@/lib/notify.ts';
 import { can } from '@/lib/permissions.ts';
-import { listProjects } from '@/lib/projects.ts';
+import { listProjectScopes } from '@/lib/projects.ts';
 import { requireUser } from '@/lib/session.ts';
 import { label } from '@/lib/workflow.ts';
 
 async function ShellScopeControls({ user }: { user: User }) {
-  const projects = await listProjects(user).catch(() => []);
-  const scopeProjects: ScopeProject[] = projects.map((p) => ({ id: p.id as number, code: p.code as string, name: p.name as string }));
+  const scopeProjects: ScopeProject[] = await listProjectScopes(user).catch(() => []);
   return (
     <>
       <ProjectScope projects={scopeProjects} />

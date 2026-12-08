@@ -583,6 +583,7 @@ export async function listComments(user: User, f: Filters, limit = 200, onlyMine
   if (f.assignee === 'me') where.push('c.responsible_id = $1');
   if (f.assignee === 'none') where.push(OWNERLESS);
   if (f.overdue) where.push(OVERDUE);
+  const hasSort = f.sort === 'overdue' || f.sort === 'due';
   let order = f.sort === 'overdue' ? `${OVERDUE} desc nulls last, c.due_date asc nulls last, c.id desc` : f.sort === 'due' ? `(c.status = any(${ENDED_SQL})) asc, c.due_date asc nulls last, c.id desc` : 'c.id desc', sim = 'null::float8';
   const text = (f.q ?? '').trim().slice(0, 300);
   const refNumber = text.match(/^cmt-0*(\d{1,9})$/i)?.[1];
@@ -591,7 +592,8 @@ export async function listComments(user: User, f: Filters, limit = 200, onlyMine
     sim = `1 - (c.embedding <=> ${p(vec(meaning))}::vector)`;
     const words = `to_tsvector('english', c.normalized_text) @@ websearch_to_tsquery('english', ${p(text)})`; // exact terms are never lost
     where.push(`(c.embedding_model = ${p(EMBEDDING_MODEL)} and ${sim} >= ${SEARCH_FLOOR} or ${words})`);
-    order = `${sim} + case when ${words} then 0.2 else 0 end desc nulls last`;
+    const relevance = `${sim} + case when ${words} then 0.2 else 0 end desc nulls last`;
+    order = hasSort ? `${order.replace(/, c\.id desc$/, '')}, ${relevance}, c.id desc` : relevance;
     limit = Math.min(limit, 50);
   } else if (text) {
     const t = p(text), like = p(`%${text.replace(/[\\%_]/g, '\\$&')}%`);

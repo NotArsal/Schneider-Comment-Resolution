@@ -12,11 +12,12 @@ export default async function Activity({ searchParams }: { searchParams: Promise
   const u = await requireUser();
   const inProjects = can(u.role, 'project.read');
   const canExport = can(u.role, 'export.full') || can(u.role, 'export.limited') || can(u.role, 'audit.read');
-  const [items, exportsList, raw] = await Promise.all([
-    inProjects ? listNotifications(u) : [],
-    canExport ? listExports(u) : [],
+  const [noticeRes, exportRes, raw] = await Promise.all([
+    inProjects ? listNotifications(u).then((data) => ({ ok: true as const, data }), () => ({ ok: false as const, data: [] as Awaited<ReturnType<typeof listNotifications>> })) : { ok: true as const, data: [] as Awaited<ReturnType<typeof listNotifications>> },
+    canExport ? listExports(u).then((data) => ({ ok: true as const, data }), () => ({ ok: false as const, data: [] as Awaited<ReturnType<typeof listExports>> })) : { ok: true as const, data: [] as Awaited<ReturnType<typeof listExports>> },
     searchParams,
   ]);
+  const items = noticeRes.data, exportsList = exportRes.data;
   const unread = items.filter((n) => !n.read_at).length;
   const jobs = exportsList.filter((e) => e.status === 'QUEUED' || e.status === 'FAILED');
 
@@ -28,7 +29,7 @@ export default async function Activity({ searchParams }: { searchParams: Promise
       content: (
         <>
           {unread > 0 && <div style={{ marginBottom: 12 }}><Form to="notifications" submit="Mark all as read" tone="plain" /></div>}
-          {items.length === 0 ? <Empty>You will see assignments, questions, approvals and returns here.</Empty> : (
+          {!noticeRes.ok ? <p className="note warn">Notifications could not be loaded. Open <Link href="/inbox">Inbox</Link> later.</p> : items.length === 0 ? <Empty>You will see assignments, questions, approvals and returns here.</Empty> : (
             <ul className="todo">{items.map((n) => (
               <li key={n.id} className={n.read_at ? 'read' : ''}><div className="notice">
                 <Link href={n.link}><span>{n.message}</span><span className="muted">{n.sender}{n.code && `, ${n.code}`}, {time(n.created_at)} UTC</span></Link>
@@ -45,7 +46,7 @@ export default async function Activity({ searchParams }: { searchParams: Promise
       content: (
         <>
           <p className="muted" style={{ marginBottom: 10 }}>Exports of more than 1,000 rows are generated here and kept for 7 days.</p>
-          {exportsList.length === 0 ? <Empty>No downloads yet.</Empty> : (
+          {!exportRes.ok ? <p className="note warn">Downloads could not be loaded. Open <Link href="/exports">My exports</Link> later.</p> : exportsList.length === 0 ? <Empty>No downloads yet.</Empty> : (
             <div className="scroll"><table><thead><tr><th>File</th><th>Status</th><th className="num">Rows</th><th>Requested (UTC)</th><th>Expires</th></tr></thead><tbody>{exportsList.map((e) => {
               const open = e.status === 'READY' && e.mine && e.expires_at > new Date();
               return (
@@ -67,7 +68,7 @@ export default async function Activity({ searchParams }: { searchParams: Promise
       count: jobs.length || undefined,
       content: (
         <>
-          {jobs.length === 0 ? <Empty>No active or failed background jobs for your account.</Empty> : (
+          {!exportRes.ok ? <p className="note warn">Background export jobs could not be loaded. Open <Link href="/exports">My exports</Link> later.</p> : jobs.length === 0 ? <Empty>No active or failed background jobs for your account.</Empty> : (
             <div className="scroll"><table><thead><tr><th>Job</th><th>Status</th><th>Requested (UTC)</th><th>Details</th></tr></thead><tbody>{jobs.map((j) => (
               <tr key={j.id}>
                 <td>Export: {j.file_name}</td>

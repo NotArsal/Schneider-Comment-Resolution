@@ -33,6 +33,9 @@ export const listProjects = (user: User) => q(as(user), `select p.*, cu.name as 
     (select count(*)::int from comments c where c.project_id = p.id and c.status <> all(${ENDED_SQL})) as open
   from projects p join customers cu on cu.id = p.customer_id where ${inMyProjects('p.id', 1)} order by p.code`, [user.id]);
 
+export const listProjectScopes = (user: User) => q<{ id: number; code: string; name: string }>(as(user),
+  `select p.id, p.code, p.name from projects p where ${inMyProjects('p.id', 1)} order by p.code`, [user.id]);
+
 export async function projectDetail(user: User, projectId: number) {
   const m = await member(as(user), user, projectId);
   const [project, documents, revisions, members, affected] = await Promise.all([
