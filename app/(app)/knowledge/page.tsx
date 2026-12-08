@@ -4,7 +4,7 @@ import { Form } from '@/components/Form';
 import { Empty, Section, day } from '@/components/ui';
 import { refOf } from '@/lib/comments.ts';
 import { can } from '@/lib/permissions.ts';
-import { listKnowledge } from '@/lib/projects.ts';
+import { knowledgeCounts, listKnowledge } from '@/lib/projects.ts';
 import { requireUser } from '@/lib/session.ts';
 import { label } from '@/lib/workflow.ts';
 
@@ -13,26 +13,27 @@ const STATES = ['DRAFT', 'REVIEWED', 'APPROVED', 'RETIRED'] as const;
 export default async function Knowledge({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
   const u = await requireUser();
   if (!can(u.role, 'internal.read')) notFound();
-  const [items, raw] = await Promise.all([listKnowledge(u), searchParams]);
+  const raw = await searchParams;
   const filter = STATES.includes(raw.state as (typeof STATES)[number]) ? raw.state! : '';
-  const shown = filter ? items.filter((k) => k.state === filter) : items;
+  const [shown, countRows] = await Promise.all([listKnowledge(u, filter || undefined), knowledgeCounts(u)]);
   const counts = new Map<string, number>();
-  for (const k of items) counts.set(k.state, (counts.get(k.state) ?? 0) + 1);
+  let total = 0;
+  for (const r of countRows) { counts.set(r.state, r.n); total += r.n; }
   const reviewer = can(u.role, 'knowledge.review');
   return (
     <>
       <div className="title"><h1>Library</h1><span className="muted">Reusable engineering resolutions</span></div>
       <p className="muted k-body">A closed comment starts as a draft. The assistant uses it only after a reviewer marks it reviewed or approved, and only for the same customer.</p>
       <div className="chips" role="navigation" aria-label="Knowledge state">
-        <Link className={`chip ${!filter ? 'active' : ''}`} href="/knowledge">All <span className="tab-count">{items.length}</span></Link>
+        <Link className={`chip ${!filter ? 'active' : ''}`} href="/knowledge">All <span className="tab-count">{total}</span></Link>
         {STATES.map((s) => (
           <Link key={s} className={`chip ${filter === s ? 'active' : ''}`} href={`/knowledge?state=${s}`}>
             {label(s)} <span className="tab-count">{counts.get(s) ?? 0}</span>
           </Link>
         ))}
       </div>
-      <Section title={`${shown.length} resolved case${shown.length === 1 ? '' : 's'}`}>
-        {shown.length === 0 && <Empty>{items.length === 0 ? 'Closed comments appear here.' : 'No cases in this state.'}</Empty>}
+      <Section title={`${shown.length}${shown.length === 200 ? ' most recent' : ''} resolved case${shown.length === 1 ? '' : 's'}`}>
+        {shown.length === 0 && <Empty>{total === 0 ? 'Closed comments appear here.' : 'No cases in this state.'}</Empty>}
         {shown.map((k) => (
           <div className="item" key={k.id}>
             <header>

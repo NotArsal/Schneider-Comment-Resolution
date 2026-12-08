@@ -349,10 +349,17 @@ export async function saveMember(ctx: Ctx, i: Input) {
 
 // ---------- Knowledge (11.4) ----------
 
-export const listKnowledge = (user: User) => q(as(user), `select k.id, k.comment_id, k.discipline, k.problem, k.resolution, k.governing_ref, k.state, k.reviewed_at, p.code, u.name as reviewer,
-    (select count(*)::int from ai_records a where a.sources @> jsonb_build_array(jsonb_build_object('knowledge_id', k.id)) and a.decision in ('ACCEPTED','MODIFIED')) as reuse
-  from knowledge k join projects p on p.id = k.project_id left join users u on u.id = k.reviewed_by
-  where ${inMyProjects('k.project_id', 1)} order by (k.state = 'DRAFT') desc, k.id desc limit 200`, [user.id]);
+export const listKnowledge = (user: User, state?: string) => {
+  const params: unknown[] = [user.id];
+  const stateSql = state ? `and k.state = $${params.push(state)}` : '';
+  return q(as(user), `select k.id, k.comment_id, k.discipline, k.problem, k.resolution, k.governing_ref, k.state, k.reviewed_at, p.code, u.name as reviewer,
+      (select count(*)::int from ai_records a where a.sources @> jsonb_build_array(jsonb_build_object('knowledge_id', k.id)) and a.decision in ('ACCEPTED','MODIFIED')) as reuse
+    from knowledge k join projects p on p.id = k.project_id left join users u on u.id = k.reviewed_by
+    where ${inMyProjects('k.project_id', 1)} ${stateSql} order by (k.state = 'DRAFT') desc, k.id desc limit 200`, params);
+};
+
+export const knowledgeCounts = (user: User) => q<{ state: string; n: number }>(as(user),
+  `select k.state, count(*)::int as n from knowledge k where ${inMyProjects('k.project_id', 1)} group by k.state`, [user.id]);
 
 const NEXT: Record<string, string[]> = { DRAFT: ['REVIEWED', 'RETIRED'], REVIEWED: ['APPROVED', 'RETIRED'], APPROVED: ['RETIRED'], RETIRED: [] };
 

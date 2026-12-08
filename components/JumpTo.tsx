@@ -25,16 +25,22 @@ export function JumpTo({ projects }: { projects: ScopeProject[] }) {
     e.preventDefault();
     const raw = value.trim();
     if (!raw) return;
-    const cmt = raw.match(/^(?:cmt-?0*)?(\d{1,9})$/i);
-    if (cmt) {
+    const explicitCmt = raw.match(/^cmt-?0*([1-9]\d{0,8})$/i);
+    if (explicitCmt) {
       setValue('');
-      router.push(`/comments/${Number(cmt[1])}`);
+      router.push(`/comments/${Number(explicitCmt[1])}`);
       return;
     }
     const proj = projects.find((p) => p.code.toLowerCase() === raw.toLowerCase());
     if (proj) {
       setValue('');
       router.push(`/projects/${proj.id}`);
+      return;
+    }
+    const bareNum = raw.match(/^0*([1-9]\d{0,8})$/);
+    if (bareNum) {
+      setValue('');
+      router.push(`/comments/${Number(bareNum[1])}`);
       return;
     }
     setValue('');

@@ -5,6 +5,7 @@ import { Form } from '@/components/Form';
 import { JumpTo } from '@/components/JumpTo';
 import { NavLink } from '@/components/NavLink';
 import { ProjectScope, type ScopeProject } from '@/components/ProjectScope';
+import type { User } from '@/lib/auth.ts';
 import { listExports } from '@/lib/exports.ts';
 import { openProposals } from '@/lib/governance.ts';
 import { openAlerts } from '@/lib/monitor.ts';
@@ -14,23 +15,23 @@ import { listProjects } from '@/lib/projects.ts';
 import { requireUser } from '@/lib/session.ts';
 import { label } from '@/lib/workflow.ts';
 
-export default async function AppLayout({ children }: { children: ReactNode }) {
-  const u = await requireUser();
-  const inProjects = can(u.role, 'project.read');
-  const internal = can(u.role, 'internal.read');
-  const canExport = can(u.role, 'export.full') || can(u.role, 'export.limited') || can(u.role, 'audit.read');
-  const showAdmin = can(u.role, 'audit.read') || can(u.role, 'retention.approve') || can(u.role, 'system.view') || can(u.role, 'admin.access');
-
-  const [unread, alerts, proposals, projects, rawNotices, rawExports] = await Promise.all([
-    inProjects ? unreadCount(u) : 0,
-    can(u.role, 'system.view') ? openAlerts(u) : 0,
-    can(u.role, 'retention.approve') ? openProposals(u) : 0,
-    inProjects ? listProjects(u) : [],
-    inProjects ? listNotifications(u) : [],
-    canExport ? listExports(u) : [],
-  ]);
-
+async function ShellScopeControls({ user }: { user: User }) {
+  const projects = await listProjects(user).catch(() => []);
   const scopeProjects: ScopeProject[] = projects.map((p) => ({ id: p.id as number, code: p.code as string, name: p.name as string }));
+  return (
+    <>
+      <ProjectScope projects={scopeProjects} />
+      <JumpTo projects={scopeProjects} />
+    </>
+  );
+}
+
+async function ShellActivityControl({ user, inProjects, canExport }: { user: User; inProjects: boolean; canExport: boolean }) {
+  const [unread, rawNotices, rawExports] = await Promise.all([
+    inProjects ? unreadCount(user).catch(() => 0) : 0,
+    inProjects ? listNotifications(user).catch(() => []) : [],
+    canExport ? listExports(user).catch(() => []) : [],
+  ]);
   const miniNotices: MiniNotice[] = rawNotices.filter((n) => !n.read_at).slice(0, 5).map((n) => ({ id: n.id as number, link: n.link as string, message: n.message as string, code: (n.code as string | null) ?? null }));
   const miniExports: MiniExport[] = rawExports.slice(0, 4).map((e) => ({
     id: e.id as number,
@@ -39,6 +40,20 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     rows: e.rows as number | null,
     ready: e.status === 'READY' && !!e.mine && new Date(e.expires_at) > new Date(),
   }));
+  return <ActivityMenu unread={unread} notices={miniNotices} exports={miniExports} />;
+}
+
+export default async function AppLayout({ children }: { children: ReactNode }) {
+  const u = await requireUser();
+  const inProjects = can(u.role, 'project.read');
+  const internal = can(u.role, 'internal.read');
+  const canExport = can(u.role, 'export.full') || can(u.role, 'export.limited') || can(u.role, 'audit.read');
+  const showAdmin = can(u.role, 'audit.read') || can(u.role, 'retention.approve') || can(u.role, 'system.view') || can(u.role, 'admin.access');
+
+  const [alerts, proposals] = await Promise.all([
+    can(u.role, 'system.view') ? openAlerts(u).catch(() => 0) : 0,
+    can(u.role, 'retention.approve') ? openProposals(u).catch(() => 0) : 0,
+  ]);
 
   return (
     <div className="shell">
@@ -51,6 +66,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             <NavLink href="/">My Work</NavLink>
             <NavLink href="/comments">Comments</NavLink>
             <NavLink href="/projects">Projects</NavLink>
+            {can(u.role, 'crs.generate') && <NavLink href="/crs">Resolution sheets</NavLink>}
             {internal && <NavLink href="/knowledge">Library</NavLink>}
           </nav>
         )}
@@ -76,15 +92,16 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <header className="topbar">
           <div className="topbar-inner">
             {inProjects && (
-              <>
-                <Suspense fallback={null}>
-                  <ProjectScope projects={scopeProjects} />
-                </Suspense>
-                <JumpTo projects={scopeProjects} />
-              </>
+              <Suspense fallback={null}>
+                <ShellScopeControls user={u} />
+              </Suspense>
             )}
             <div className="topbar-actions">
-              {(inProjects || canExport) && <ActivityMenu unread={unread} notices={miniNotices} exports={miniExports} />}
+              {(inProjects || canExport) && (
+                <Suspense fallback={<Link className="topbar-btn" href="/activity">Activity</Link>}>
+                  <ShellActivityControl user={u} inProjects={inProjects} canExport={canExport} />
+                </Suspense>
+              )}
               <Link className="topbar-btn" href="/guide">Help</Link>
               <Link className="topbar-btn" href="/account">Account</Link>
             </div>
