@@ -562,7 +562,7 @@ export async function getEvidence(user: User, evidenceId: number) {
 
 // ---------- Read ----------
 
-export type Filters = { q?: string; project?: string; status?: string; discipline?: string; assignee?: string; overdue?: string; meaning?: string };
+export type Filters = { q?: string; project?: string; status?: string; discipline?: string; assignee?: string; overdue?: string; meaning?: string; sort?: string };
 
 /** Measured: for short queries, relevant comments score about 0.25 and unrelated ones about 0. Depends on the embedding model. */
 const SEARCH_FLOOR = 0.22;
@@ -583,7 +583,7 @@ export async function listComments(user: User, f: Filters, limit = 200, onlyMine
   if (f.assignee === 'me') where.push('c.responsible_id = $1');
   if (f.assignee === 'none') where.push(OWNERLESS);
   if (f.overdue) where.push(OVERDUE);
-  let order = 'c.id desc', sim = 'null::float8';
+  let order = f.sort === 'overdue' ? `${OVERDUE} desc, c.due_date asc nulls last, c.id desc` : f.sort === 'due' ? `(c.status = any(${ENDED_SQL})) asc, c.due_date asc nulls last, c.id desc` : 'c.id desc', sim = 'null::float8';
   const text = (f.q ?? '').trim().slice(0, 300);
   const refNumber = text.match(/^cmt-0*(\d{1,9})$/i)?.[1];
   if (refNumber) where.push(`c.id = ${p(Number(refNumber))}::int`);

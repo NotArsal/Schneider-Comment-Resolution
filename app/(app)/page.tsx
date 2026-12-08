@@ -45,8 +45,8 @@ export default async function Dashboard() {
         </Section>
         <div>
           <Section title="Projects">
-            {d.byProject.length ? <table><thead><tr><th>Project</th><th>Open</th><th>Overdue</th><th>Closed</th></tr></thead>
-              <tbody>{d.byProject.map((p) => <tr key={p.code}><td>{p.code}<div className="muted">{p.name}</div></td><td className="num">{p.open}</td><td className="num">{p.overdue}</td><td className="num">{p.closed}</td></tr>)}</tbody></table>
+            {d.byProject.length ? <table><thead><tr><th>Project</th><th className="num">Open</th><th className="num">Overdue</th><th className="num">Closed</th></tr></thead>
+              <tbody>{d.byProject.map((p) => <tr key={p.code}><td><Link href={`/projects/${p.id}`}>{p.code}</Link><div className="muted">{p.name}</div></td><td className="num">{p.open}</td><td className="num">{p.overdue}</td><td className="num">{p.closed}</td></tr>)}</tbody></table>
               : <Empty>You are not a member of any project with comments.</Empty>}
           </Section>
           {u.role !== 'CUSTOMER' && (

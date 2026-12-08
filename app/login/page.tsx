@@ -12,7 +12,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   return (
     <div className="login"><div className="panel">
       <h1>Sign in</h1>
-      <p className="muted">Engineering Comment Platform</p>
+      <p className="muted" style={{ marginBottom: 14 }}>Schneider Electric · Engineering Comment Platform</p>
       {(await searchParams).sso === 'failed' && <p className="alert" role="alert">Single sign-on did not succeed. Try again, or ask an administrator whether you have an account here.</p>}
       {ssoEnabled() && <p><a className="btn main" href="/api/sso/start">Sign in with your company account</a></p>}
       {demoPassword && passwordsAllowed() && (

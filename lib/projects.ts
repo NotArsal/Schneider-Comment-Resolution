@@ -383,8 +383,8 @@ export async function dashboard(user: User) {
       (select round(avg(extract(epoch from x.at - c2.created_at) / 86400)::numeric, 1)::float8 from closures x join comments c2 on c2.id = x.comment_id where ${inMyProjects('c2.project_id', 1)}) as avg_days
       from comments c where ${mine}`, [user.id]),
     q(as(user), `select c.status, count(*)::int as n from comments c where ${mine} group by 1`, [user.id]),
-    q(as(user), `select p.code, p.name, count(*) filter (where ${ACTIVE_SQL})::int as open, count(*) filter (where ${ACTIVE_SQL} and c.due_date < current_date)::int as overdue,
-      count(*) filter (where c.status = 'CLOSED')::int as closed from comments c join projects p on p.id = c.project_id where ${mine} group by 1, 2 order by 1`, [user.id]),
+    q(as(user), `select p.id, p.code, p.name, count(*) filter (where ${ACTIVE_SQL})::int as open, count(*) filter (where ${ACTIVE_SQL} and c.due_date < current_date)::int as overdue,
+      count(*) filter (where c.status = 'CLOSED')::int as closed from comments c join projects p on p.id = c.project_id where ${mine} group by 1, 2, 3 order by 2`, [user.id]),
     // A suggestion nobody decided on is outdated once it can no longer be accepted: a newer one of the same kind exists, it was removed,
     // or the comment has moved past the step it was for. A summary can be decided on after the comment ended.
     user.role === 'CUSTOMER' ? [] : q(as(user), `select coalesce(a.decision, case when a.disposed_at is null and not exists (select 1 from ai_records b where b.comment_id = a.comment_id and b.kind = a.kind and b.id > a.id)

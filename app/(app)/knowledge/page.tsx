@@ -8,22 +8,46 @@ import { listKnowledge } from '@/lib/projects.ts';
 import { requireUser } from '@/lib/session.ts';
 import { label } from '@/lib/workflow.ts';
 
-export default async function Knowledge() {
+const STATES = ['DRAFT', 'REVIEWED', 'APPROVED', 'RETIRED'] as const;
+
+export default async function Knowledge({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
   const u = await requireUser();
   if (!can(u.role, 'internal.read')) notFound();
-  const items = await listKnowledge(u);
+  const [items, raw] = await Promise.all([listKnowledge(u), searchParams]);
+  const filter = STATES.includes(raw.state as (typeof STATES)[number]) ? raw.state! : '';
+  const shown = filter ? items.filter((k) => k.state === filter) : items;
+  const counts = new Map<string, number>();
+  for (const k of items) counts.set(k.state, (counts.get(k.state) ?? 0) + 1);
   const reviewer = can(u.role, 'knowledge.review');
   return (
     <>
-      <div className="title"><h1>Knowledge</h1></div>
-      <p className="muted" style={{ maxWidth: '75ch' }}>A closed comment starts as a draft. The assistant uses it only after a reviewer marks it reviewed or approved, and only for the same customer.</p>
-      <Section title={`${items.length} resolved cases`}>
-        {items.length === 0 && <Empty>Closed comments appear here.</Empty>}
-        {items.map((k) => (
+      <div className="title"><h1>Library</h1><span className="muted">Reusable engineering resolutions</span></div>
+      <p className="muted k-body">A closed comment starts as a draft. The assistant uses it only after a reviewer marks it reviewed or approved, and only for the same customer.</p>
+      <div className="chips" role="navigation" aria-label="Knowledge state">
+        <Link className={`chip ${!filter ? 'active' : ''}`} href="/knowledge">All <span className="tab-count">{items.length}</span></Link>
+        {STATES.map((s) => (
+          <Link key={s} className={`chip ${filter === s ? 'active' : ''}`} href={`/knowledge?state=${s}`}>
+            {label(s)} <span className="tab-count">{counts.get(s) ?? 0}</span>
+          </Link>
+        ))}
+      </div>
+      <Section title={`${shown.length} resolved case${shown.length === 1 ? '' : 's'}`}>
+        {shown.length === 0 && <Empty>{items.length === 0 ? 'Closed comments appear here.' : 'No cases in this state.'}</Empty>}
+        {shown.map((k) => (
           <div className="item" key={k.id}>
-            <header><h3>{k.problem}</h3><span className={`tag ${k.state === 'APPROVED' ? 'good' : k.state === 'DRAFT' ? 'warn' : k.state === 'RETIRED' ? 'off' : ''}`}>{label(k.state)}</span></header>
-            <p className="pre">{k.resolution}</p>
-            <p className="muted">{k.code}, <Link href={`/comments/${k.comment_id}`}>{refOf(k.comment_id)}</Link>, {k.discipline}. Reference: {k.governing_ref}. Reused {k.reuse} time{k.reuse === 1 ? '' : 's'}.{k.reviewer && ` Last reviewed by ${k.reviewer}, ${day(k.reviewed_at)}.`}</p>
+            <header>
+              <p className="k-title">{k.problem}</p>
+              {!filter && <span className={`tag pill ${k.state === 'APPROVED' ? 'good' : k.state === 'DRAFT' ? 'warn' : k.state === 'RETIRED' ? 'off' : 'info'}`}>{label(k.state)}</span>}
+            </header>
+            <p className="pre k-body">{k.resolution}</p>
+            <div className="cmt-meta" style={{ marginTop: 6, marginBottom: 6 }}>
+              <span>{k.code}</span>
+              <Link className="cmt-id" href={`/comments/${k.comment_id}`}>{refOf(k.comment_id)}</Link>
+              <span>{k.discipline}</span>
+              <span>Ref: {k.governing_ref}</span>
+              <span>Reused <span className="num">{k.reuse}</span>×</span>
+              {k.reviewer && <span>Reviewed by {k.reviewer}, {day(k.reviewed_at)}</span>}
+            </div>
             {reviewer && k.state !== 'RETIRED' && <div className="row end">
               {k.state === 'DRAFT' && <Form to={`knowledge/${k.id}`} fixed={{ state: 'REVIEWED' }} submit="Mark reviewed" />}
               {k.state === 'REVIEWED' && <Form to={`knowledge/${k.id}`} fixed={{ state: 'APPROVED' }} submit="Approve for reuse" />}
