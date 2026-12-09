@@ -15,9 +15,7 @@ export default async function Comments({ searchParams }: { searchParams: Promise
   // Owners differ per project, so assigning several at once needs one project to be chosen.
   const project = projects.find((p) => String(p.id) === f.project && p.status === 'ACTIVE');
   const people = project && can(u.role, 'comment.assign') ? (await projectDetail(u, project.id)).members.filter((m) => m.role === 'ENGINEER' || m.role === 'REVIEWER').map((m) => ({ id: m.id as number, name: m.name as string })) : [];
-  const { sort: _sort, ...exportFilters } = f;
   const query = new URLSearchParams(f as Record<string, string>).toString();
-  const exportQuery = new URLSearchParams(exportFilters as Record<string, string>).toString();
   const baseProject = f.project ? `project=${encodeURIComponent(f.project)}` : '';
   const linkWith = (extra: Record<string, string>) => {
     const p = new URLSearchParams(extra);
@@ -38,7 +36,7 @@ export default async function Comments({ searchParams }: { searchParams: Promise
     <>
       <div className="title"><h1>Comments</h1>
         <div className="push">
-          {(can(u.role, 'export.full') || can(u.role, 'export.limited')) && <a className="btn plain" href={exportQuery ? `/api/export/comments?${exportQuery}` : '/api/export/comments'}>{can(u.role, 'export.full') ? 'Export CSV' : 'Export my comments'}</a>}
+          {(can(u.role, 'export.full') || can(u.role, 'export.limited')) && <a className="btn plain" href={query ? `/api/export/comments?${query}` : '/api/export/comments'}>{can(u.role, 'export.full') ? 'Export CSV' : 'Export my comments'}</a>}
           {can(u.role, 'comment.import') && <Link className="btn plain" href="/comments/import">Import</Link>}
           {can(u.role, 'comment.create') && <Link className="btn main" href="/comments/new">New comment</Link>}
         </div>

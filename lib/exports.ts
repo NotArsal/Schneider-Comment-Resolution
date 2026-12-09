@@ -21,12 +21,14 @@ const COLUMNS: Record<ExportKind, string[]> = {
   AUDIT: ['id', 'at', 'user_name', 'code', 'entity', 'entity_id', 'action', 'old_value', 'new_value', 'ip'],
 };
 
-/** Newest first (`c.id desc`), `limit` at a time, as this person may see them. Keeping comments ID-ordered matches `before` cursor pagination. */
+/** `limit` at a time, as this person may see them. A long list is read newest first, `before` at a time, so it drops the sort and still has
+ *  every row. A search by meaning is never more than 50, made in one go: it keeps the sort, so the file has the same rows as the table. */
 async function rows(user: User, kind: ExportKind, params: Filters, limit: number, before?: number): Promise<Row[]> {
   if (kind === 'AUDIT') return listAudit(user, limit, before);
   const full = can(user.role, 'export.full');
   if (!full && !can(user.role, 'export.limited')) throw forbidden('export records');
-  const { sort: _sort, ...filters } = params;
+  const { sort: _sort, ...unsorted } = params;
+  const filters = params.meaning && params.q?.trim() ? params : unsorted;
   return (await listComments(user, filters, limit, !full, before)).map((r) => ({ ref: refOf(r.id), ...r }));
 }
 

@@ -11,6 +11,10 @@ const config: NextConfig = {
   serverExternalPackages: ['pg', 'exceljs', 'unpdf', '@huggingface/transformers', 'onnxruntime-node', '@aws-sdk/client-s3', '@aws-sdk/client-sqs', '@aws-sdk/client-eventbridge', '@aws-sdk/client-bedrock-runtime', 'tesseract.js', 'sharp'],
   poweredByHeader: false,
   devIndicators: false,
+  // The Activity page took over the Inbox: same notifications, same buttons. Old links and bookmarks still arrive.
+  async redirects() {
+    return [{ source: '/inbox', destination: '/activity', permanent: false }];
+  },
   async headers() {
     return [{
       source: '/:path*',

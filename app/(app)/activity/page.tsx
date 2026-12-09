@@ -3,6 +3,7 @@ import { Form } from '@/components/Form';
 import { Refresh } from '@/components/Refresh';
 import { Tabs, type TabItem } from '@/components/Tabs';
 import { Empty, day, time } from '@/components/ui';
+import { orLog } from '@/lib/errors.ts';
 import { listExports } from '@/lib/exports.ts';
 import { listNotifications } from '@/lib/notify.ts';
 import { can } from '@/lib/permissions.ts';
@@ -12,9 +13,11 @@ export default async function Activity({ searchParams }: { searchParams: Promise
   const u = await requireUser();
   const inProjects = can(u.role, 'project.read');
   const canExport = can(u.role, 'export.full') || can(u.role, 'export.limited') || can(u.role, 'audit.read');
+  type Notices = Awaited<ReturnType<typeof listNotifications>>;
+  type Files = Awaited<ReturnType<typeof listExports>>;
   const [noticeRes, exportRes, raw] = await Promise.all([
-    inProjects ? listNotifications(u).then((data) => ({ ok: true as const, data }), () => ({ ok: false as const, data: [] as Awaited<ReturnType<typeof listNotifications>> })) : { ok: true as const, data: [] as Awaited<ReturnType<typeof listNotifications>> },
-    canExport ? listExports(u).then((data) => ({ ok: true as const, data }), () => ({ ok: false as const, data: [] as Awaited<ReturnType<typeof listExports>> })) : { ok: true as const, data: [] as Awaited<ReturnType<typeof listExports>> },
+    inProjects ? listNotifications(u).then((data) => ({ ok: true as const, data }), orLog('activity notifications', { ok: false as const, data: [] as Notices })) : { ok: true as const, data: [] as Notices },
+    canExport ? listExports(u).then((data) => ({ ok: true as const, data }), orLog('activity exports', { ok: false as const, data: [] as Files })) : { ok: true as const, data: [] as Files },
     searchParams,
   ]);
   const items = noticeRes.data, exportsList = exportRes.data;
@@ -29,7 +32,7 @@ export default async function Activity({ searchParams }: { searchParams: Promise
       content: (
         <>
           {unread > 0 && <div style={{ marginBottom: 12 }}><Form to="notifications" submit="Mark all as read" tone="plain" /></div>}
-          {!noticeRes.ok ? <p className="note warn">Notifications could not be loaded. Open <Link href="/inbox">Inbox</Link> later.</p> : items.length === 0 ? <Empty>You will see assignments, questions, approvals and returns here.</Empty> : (
+          {!noticeRes.ok ? <p className="note warn">Notifications could not be loaded. Try again in a moment.</p> : items.length === 0 ? <Empty>You will see assignments, questions, approvals and returns here.</Empty> : (
             <ul className="todo">{items.map((n) => (
               <li key={n.id} className={n.read_at ? 'read' : ''}><div className="notice">
                 <Link href={n.link}><span>{n.message}</span><span className="muted">{n.sender}{n.code && `, ${n.code}`}, {time(n.created_at)} UTC</span></Link>

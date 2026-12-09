@@ -6,6 +6,7 @@ import { JumpTo } from '@/components/JumpTo';
 import { NavLink } from '@/components/NavLink';
 import { ProjectScope, type ScopeProject } from '@/components/ProjectScope';
 import type { User } from '@/lib/auth.ts';
+import { orLog } from '@/lib/errors.ts';
 import { openProposals } from '@/lib/governance.ts';
 import { openAlerts } from '@/lib/monitor.ts';
 import { unreadCount } from '@/lib/notify.ts';
@@ -15,7 +16,7 @@ import { requireUser } from '@/lib/session.ts';
 import { label } from '@/lib/workflow.ts';
 
 async function ShellScopeControls({ user }: { user: User }) {
-  const scopeProjects: ScopeProject[] = await listProjectScopes(user).catch(() => []);
+  const scopeProjects: ScopeProject[] = await listProjectScopes(user).catch(orLog('header projects', []));
   return (
     <>
       <ProjectScope projects={scopeProjects} />
@@ -26,7 +27,7 @@ async function ShellScopeControls({ user }: { user: User }) {
 
 // Only the count here: the menu loads its lists when it is opened (GET /api/activity).
 async function ShellActivityControl({ user, inProjects }: { user: User; inProjects: boolean }) {
-  const unread = inProjects ? await unreadCount(user).catch(() => 0) : 0;
+  const unread = inProjects ? await unreadCount(user).catch(orLog('header unread', 0)) : 0;
   return <ActivityMenu unread={unread} />;
 }
 
@@ -38,8 +39,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const showAdmin = can(u.role, 'audit.read') || can(u.role, 'retention.approve') || can(u.role, 'system.view') || can(u.role, 'admin.access');
 
   const [alerts, proposals] = await Promise.all([
-    can(u.role, 'system.view') ? openAlerts(u).catch(() => 0) : 0,
-    can(u.role, 'retention.approve') ? openProposals(u).catch(() => 0) : 0,
+    can(u.role, 'system.view') ? openAlerts(u).catch(orLog('header alerts', 0)) : 0,
+    can(u.role, 'retention.approve') ? openProposals(u).catch(orLog('header removals', 0)) : 0,
   ]);
 
   return (
