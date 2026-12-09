@@ -119,16 +119,16 @@ export async function getCrs(user: User, crsId: number) {
   return { crs: c, m };
 }
 
-export const listCrs = (user: User) => q(as(user), `select crs.id, crs.version, crs.status, crs.created_at, crs.published_at, d.number, d.title, r.rev, p.code,
+export const listCrs = (user: User) => q(as(user), `select crs.id, crs.project_id, crs.version, crs.status, crs.created_at, crs.published_at, d.number, d.title, r.rev, p.code,
     (select count(*)::int from crs_items i where i.crs_id = crs.id) as items
   from crs join revisions r on r.id = crs.revision_id join documents d on d.id = r.document_id join projects p on p.id = crs.project_id
   where ${inMyProjects('crs.project_id', 1)} and ($2 or crs.status = 'PUBLISHED') order by crs.id desc limit 200`, [user.id, user.role !== 'CUSTOMER']);
 
 /** Revisions with approved comments, offered when generating. */
-export const crsCandidates = (user: User) => q(as(user), `select r.id, d.number, r.rev, count(*)::int as n, count(*) filter (where c.status = 'CRS_PENDING')::int as waiting
+export const crsCandidates = (user: User) => q(as(user), `select r.id, d.project_id, d.number, r.rev, count(*)::int as n, count(*) filter (where c.status = 'CRS_PENDING')::int as waiting
   from comments c join revisions r on r.id = c.revision_id join documents d on d.id = r.document_id
   join responses rs on rs.comment_id = c.id and rs.state = 'APPROVED'
-  where c.status in ('CRS_PENDING','CLOSED') and c.disposed_at is null and c.project_id in (select id from projects where status = 'ACTIVE') and ${inMyProjects('c.project_id', 1)} group by 1,2,3 order by waiting desc, d.number`, [user.id]);
+  where c.status in ('CRS_PENDING','CLOSED') and c.disposed_at is null and c.project_id in (select id from projects where status = 'ACTIVE') and ${inMyProjects('c.project_id', 1)} group by 1,2,3,4 order by waiting desc, d.number`, [user.id]);
 
 export function assertCanExport(user: User) {
   if (user.role === 'CUSTOMER' || user.role === 'PLATFORM_ADMIN') throw forbidden('export records');

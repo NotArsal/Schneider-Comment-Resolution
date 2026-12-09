@@ -21,12 +21,13 @@ const COLUMNS: Record<ExportKind, string[]> = {
   AUDIT: ['id', 'at', 'user_name', 'code', 'entity', 'entity_id', 'action', 'old_value', 'new_value', 'ip'],
 };
 
-/** Newest first, `limit` at a time, as this person may see them. */
+/** Newest first (`c.id desc`), `limit` at a time, as this person may see them. Keeping comments ID-ordered matches `before` cursor pagination. */
 async function rows(user: User, kind: ExportKind, params: Filters, limit: number, before?: number): Promise<Row[]> {
   if (kind === 'AUDIT') return listAudit(user, limit, before);
   const full = can(user.role, 'export.full');
   if (!full && !can(user.role, 'export.limited')) throw forbidden('export records');
-  return (await listComments(user, params, limit, !full, before)).map((r) => ({ ref: refOf(r.id), ...r }));
+  const { sort: _sort, ...filters } = params;
+  return (await listComments(user, filters, limit, !full, before)).map((r) => ({ ref: refOf(r.id), ...r }));
 }
 
 const perProject = (list: Row[], into = new Map<number, number>()) => {
