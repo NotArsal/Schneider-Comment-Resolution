@@ -65,7 +65,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             <NavLink href="/">My Work</NavLink>
             <NavLink href="/comments">Comments</NavLink>
             <NavLink href="/projects">Projects</NavLink>
-            {can(u.role, 'crs.generate') && <NavLink href="/crs">Resolution sheets</NavLink>}
+            <NavLink href="/crs">Resolution sheets</NavLink>{/* the page is for everyone here: customers read the published sheets */}
             {internal && <NavLink href="/knowledge">Library</NavLink>}
           </nav>
         )}
