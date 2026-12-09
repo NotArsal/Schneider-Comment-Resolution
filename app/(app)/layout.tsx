@@ -1,15 +1,14 @@
 import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
-import { ActivityMenu, type MiniExport, type MiniNotice } from '@/components/ActivityMenu';
+import { ActivityMenu } from '@/components/ActivityMenu';
 import { Form } from '@/components/Form';
 import { JumpTo } from '@/components/JumpTo';
 import { NavLink } from '@/components/NavLink';
 import { ProjectScope, type ScopeProject } from '@/components/ProjectScope';
 import type { User } from '@/lib/auth.ts';
-import { listExports } from '@/lib/exports.ts';
 import { openProposals } from '@/lib/governance.ts';
 import { openAlerts } from '@/lib/monitor.ts';
-import { listNotifications, unreadCount } from '@/lib/notify.ts';
+import { unreadCount } from '@/lib/notify.ts';
 import { can } from '@/lib/permissions.ts';
 import { listProjectScopes } from '@/lib/projects.ts';
 import { requireUser } from '@/lib/session.ts';
@@ -25,21 +24,10 @@ async function ShellScopeControls({ user }: { user: User }) {
   );
 }
 
-async function ShellActivityControl({ user, inProjects, canExport }: { user: User; inProjects: boolean; canExport: boolean }) {
-  const [unread, rawNotices, rawExports] = await Promise.all([
-    inProjects ? unreadCount(user).catch(() => 0) : 0,
-    inProjects ? listNotifications(user).catch(() => []) : [],
-    canExport ? listExports(user).catch(() => []) : [],
-  ]);
-  const miniNotices: MiniNotice[] = rawNotices.filter((n) => !n.read_at).slice(0, 5).map((n) => ({ id: n.id as number, link: n.link as string, message: n.message as string, code: (n.code as string | null) ?? null }));
-  const miniExports: MiniExport[] = rawExports.slice(0, 4).map((e) => ({
-    id: e.id as number,
-    file_name: e.file_name as string,
-    status: e.status as string,
-    rows: e.rows as number | null,
-    ready: e.status === 'READY' && !!e.mine && new Date(e.expires_at) > new Date(),
-  }));
-  return <ActivityMenu unread={unread} notices={miniNotices} exports={miniExports} />;
+// Only the count here: the menu loads its lists when it is opened (GET /api/activity).
+async function ShellActivityControl({ user, inProjects }: { user: User; inProjects: boolean }) {
+  const unread = inProjects ? await unreadCount(user).catch(() => 0) : 0;
+  return <ActivityMenu unread={unread} />;
 }
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
@@ -98,7 +86,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             <div className="topbar-actions">
               {(inProjects || canExport) && (
                 <Suspense fallback={<Link className="topbar-btn" href="/activity">Activity</Link>}>
-                  <ShellActivityControl user={u} inProjects={inProjects} canExport={canExport} />
+                  <ShellActivityControl user={u} inProjects={inProjects} />
                 </Suspense>
               )}
               <Link className="topbar-btn" href="/guide">Help</Link>

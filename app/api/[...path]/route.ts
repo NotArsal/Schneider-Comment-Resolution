@@ -9,12 +9,12 @@ import { changeLink, decideAi, requestAi, waitForAi } from '@/lib/ai.ts';
 import { act, addEvidence, assertCanUpload, assignMany, createComment, getEvidence, type Filters } from '@/lib/comments.ts';
 import { AppError, forbidden, notFound } from '@/lib/errors.ts';
 import { crsWorkbook, reportWorkbook } from '@/lib/export.ts';
-import { exportCsv, openExport, type ExportKind } from '@/lib/exports.ts';
+import { exportCsv, listExports, openExport, type ExportKind } from '@/lib/exports.ts';
 import { FILE_TYPES, MAX_BUFFERED, MAX_UPLOAD, evidenceFile, extension, store, type Incoming } from '@/lib/files.ts';
 import { decideDisposition, placeHold, releaseHold, setRetention } from '@/lib/governance.ts';
 import { retryJob } from '@/lib/jobs.ts';
 import { ingested } from '@/lib/monitor.ts';
-import { markRead } from '@/lib/notify.ts';
+import { listNotifications, markRead } from '@/lib/notify.ts';
 import { recordCall } from '@/lib/metrics.ts';
 import { SSO_COOKIE, finishSso, startSso } from '@/lib/oidc.ts';
 import { limit } from '@/lib/ratelimit.ts';
@@ -104,6 +104,14 @@ const ROUTES: Record<string, Handler> = {
   'POST holds/:id': ({ ctx, id, input }) => releaseHold(ctx, id, input),
   'POST dispositions/:id': ({ ctx, id, input }) => decideDisposition(ctx, id, input),
   'POST notifications': ({ ctx, input }) => markRead(ctx, input),
+  // The Activity menu asks for this only when it is opened, so the header on every page reads no lists. Both are the caller's own rows.
+  'GET activity': async ({ ctx: { user } }) => {
+    const [notices, files] = await Promise.all([listNotifications(user), listExports(user)]);
+    return {
+      notices: notices.filter((n) => !n.read_at).slice(0, 5).map((n) => ({ id: n.id, link: n.link, message: n.message, code: n.code ?? null })),
+      exports: files.slice(0, 4).map((e) => ({ id: e.id, file_name: e.file_name, status: e.status, rows: e.rows, ready: e.status === 'READY' && !!e.mine && new Date(e.expires_at) > new Date() })),
+    };
+  },
   'POST jobs/retry': ({ ctx, input }) => retryJob(ctx, input),
   'POST account/password': ({ ctx, input }) => changePassword(ctx, input),
   'POST ai/:id': ({ ctx, id, input }) => decideAi(ctx, id, input),
