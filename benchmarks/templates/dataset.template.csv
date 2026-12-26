@@ -1,0 +1,4 @@
+id,task,notes,candidate_text,existing_text,candidate_external_id,existing_external_id,same_document,same_revision,existing_rev,expected_duplicate,text,sources,expected_citations,expected_unknown,page,clause,text_a,text_b,expected_conflict,expected_units
+DUP-001,duplicate,Cross-revision exact text repeat.,Transformer winding temperature alarm contact is missing from the marshalling kiosk schematic.,Transformer winding temperature alarm contact is missing from the marshalling kiosk schematic.,,,true,false,A,true,,,,,,,,,,
+CIT-001,citation,Standard source-tag citation extraction.,,,,,,,,,"Increase busbar rating to 40 kA as specified in [D12] and consistent with [K3].",D12;K3,D12;K3,,3,4.2.1,,,,
+CNF-001,conflict,Numeric value mismatch on the same subject and unit.,,,,,,,,,,,,,,,The switchgear short circuit rating was raised to 25 kA.,The switchgear short circuit rating shall be 31.5 kA for 1 s.,true,kA

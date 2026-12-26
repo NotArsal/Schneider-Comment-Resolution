@@ -20,6 +20,7 @@
     "ai:evaluate-drafts": "node --env-file=.env.local scripts/evaluate-drafts.ts",
     "ai:train": "node --env-file=.env.local scripts/train-classifier.ts",
     "ai:evaluate": "node --env-file=.env.local scripts/evaluate.ts",
+    "benchmark": "node scripts/benchmark.ts --input benchmarks/synthetic.json",
     "test": "node --env-file=.env.local --test --test-concurrency=1 tests/*.test.ts"
   },
   "dependencies": {
