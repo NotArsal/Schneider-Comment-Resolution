@@ -8,7 +8,7 @@ import { pool } from '@/lib/db.ts';
 import { changeLink, decideAi, requestAi, waitForAi } from '@/lib/ai.ts';
 import { act, addEvidence, assertCanUpload, assignMany, createComment, getEvidence, type Filters } from '@/lib/comments.ts';
 import { AppError, forbidden, notFound } from '@/lib/errors.ts';
-import { crsWorkbook, reportWorkbook } from '@/lib/export.ts';
+import { crsWorkbook, comparisonCsv, comparisonWorkbook, reportWorkbook } from '@/lib/export.ts';
 import { exportCsv, listExports, openExport, type ExportKind } from '@/lib/exports.ts';
 import { FILE_TYPES, MAX_BUFFERED, MAX_UPLOAD, evidenceFile, extension, store, type Incoming } from '@/lib/files.ts';
 import { decideDisposition, placeHold, releaseHold, setRetention } from '@/lib/governance.ts';
@@ -20,11 +20,14 @@ import { SSO_COOKIE, finishSso, startSso } from '@/lib/oidc.ts';
 import { limit } from '@/lib/ratelimit.ts';
 import { syncSoon } from '@/lib/edms.ts';
 import { commitRegister, previewRegister, registerTemplate } from '@/lib/register.ts';
+import { decideConflict, deleteProjectDocCategory, listProjectConflicts, listProjectDocCategories, scanProjectConflicts, setDocumentPrecedence, setProjectDocCategory } from '@/lib/conflicts.ts';
+import { createTemplateMapping, deleteTemplateMapping, exportRoundTripWithMapping, importCommentsWithMapping, inspectUploadedTemplate, listTemplateMappings, updateTemplateMapping } from '@/lib/excel/roundtrip.ts';
 import { addReference, assertCanAddReference, removeReference, setApproval } from '@/lib/references.ts';
 import { MAX_IMPORT_BYTES, commitImport, previewImport, template } from '@/lib/import.ts';
 import { can } from '@/lib/permissions.ts';
 import { addCustomer, changeProject, createDocument, createProject, createRevision, saveAdminPermissions, saveMember, saveUser, setClosureRules, setCriteria, setDocumentAccess, setKnowledgeState } from '@/lib/projects.ts';
 import { projectReport } from '@/lib/report.ts';
+import { compareRevisions } from '@/lib/revisions.ts';
 import { refuseViruses } from '@/lib/scan.ts';
 import { clientIp, currentUser } from '@/lib/session.ts';
 import { id as validId, type Input } from '@/lib/validate.ts';
@@ -35,6 +38,8 @@ type Handler = (c: Call) => Promise<unknown>;
 
 const MAX_JSON = 1024 * 1024;
 const XLSX = FILE_TYPES.xlsx;
+
+const safeFilePart = (s: string) => s.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'export';
 
 const download = (body: Buffer | string | ReadableStream<Uint8Array>, name: string, type: string, size?: number) => new Response(body instanceof ReadableStream ? body : new Uint8Array(Buffer.from(body)), {
   headers: { ...(size === undefined ? {} : { 'Content-Length': String(size) }), 'Content-Type': type, 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(name)}`, 'Cache-Control': 'no-store' },
@@ -71,6 +76,17 @@ const exportAs = (kind: ExportKind): Handler => async ({ ctx, url }) => {
   return 'csv' in out ? download(out.csv, `${kind.toLowerCase()}.csv`, 'text/csv; charset=utf-8') : new Response(null, { status: 303, headers: { Location: '/exports' } });
 };
 
+async function readExcelUpload(file: File | null, required = true): Promise<{ bytes: Buffer; name: string } | null> {
+  if (!file) {
+    if (required) throw new AppError(400, 'Choose an Excel workbook (.xlsx).');
+    return null;
+  }
+  if (file.size > MAX_IMPORT_BYTES) throw new AppError(413, 'Excel files are limited to 10 MB.');
+  const bytes = Buffer.from(await file.arrayBuffer());
+  await refuseViruses(bytes);
+  return { bytes, name: path.basename(file.name).slice(0, 200) };
+}
+
 const ROUTES: Record<string, Handler> = {
   'POST projects': ({ ctx, input }) => createProject(ctx, input),
   'POST projects/:id': ({ ctx, id, input }) => changeProject(ctx, id, input),
@@ -78,8 +94,53 @@ const ROUTES: Record<string, Handler> = {
   'POST projects/:id/documents': ({ ctx, id, input }) => createDocument(ctx, id, input),
   'POST projects/:id/register': register,
   'POST projects/:id/edms': ({ ctx, id }) => syncSoon(ctx, id),
+  'GET projects/:id/doc-categories': ({ ctx, id }) => listProjectDocCategories(ctx.user, id),
+  'POST projects/:id/doc-categories': ({ ctx, id, input }) => setProjectDocCategory(ctx, id, input),
+  'POST projects/:id/doc-categories/remove': ({ ctx, id, input }) => deleteProjectDocCategory(ctx, id, input),
+  'GET projects/:id/conflicts': ({ ctx, id, url }) => listProjectConflicts(ctx.user, id, {
+    status: url.searchParams.get('status') ?? undefined,
+    precedenceStatus: url.searchParams.get('precedenceStatus') ?? undefined,
+  }),
+  'POST projects/:id/conflicts/scan': ({ ctx, id }) => scanProjectConflicts(ctx, id),
+  'POST conflicts/:id/assess': ({ ctx, id, input }) => decideConflict(ctx, id, input),
+  'POST projects/:id/excel/inspect': async ({ ctx, id, file }) => {
+    const up = (await readExcelUpload(file, true))!;
+    return inspectUploadedTemplate(ctx, id, up.bytes, up.name);
+  },
+  'GET projects/:id/template-mappings': ({ ctx, id, url }) =>
+    listTemplateMappings(ctx.user, id, url.searchParams.get('customer') ?? undefined),
+  'POST projects/:id/template-mappings': async ({ ctx, id, input, file }) => {
+    const up = (await readExcelUpload(file, true))!;
+    return createTemplateMapping(ctx, id, input, up.bytes, up.name);
+  },
+  'POST template-mappings/:id': async ({ ctx, id, input, file }) => {
+    const up = await readExcelUpload(file, false);
+    return updateTemplateMapping(ctx, id, input, up?.bytes, up?.name);
+  },
+  'POST template-mappings/:id/remove': ({ ctx, id }) => deleteTemplateMapping(ctx, id),
+  'POST template-mappings/:id/import': async ({ ctx, id, input, file }) => {
+    const up = (await readExcelUpload(file, true))!;
+    const revRaw = input.defaultRevisionId !== undefined && input.defaultRevisionId !== '' ? Number(input.defaultRevisionId) : null;
+    if (revRaw !== null && (!Number.isInteger(revRaw) || revRaw <= 0)) throw new AppError(400, 'Invalid defaultRevisionId.');
+    return importCommentsWithMapping(ctx, id, up.bytes, up.name, {
+      defaultRevisionId: revRaw,
+      defaultDiscipline: typeof input.defaultDiscipline === 'string' ? input.defaultDiscipline : null,
+    });
+  },
+  'GET template-mappings/:id/export': async ({ ctx, id, url }) => {
+    const rawRev = url.searchParams.get('revisionId');
+    const revisionId = rawRev ? Number(rawRev) : null;
+    if (revisionId !== null && (!Number.isInteger(revisionId) || revisionId <= 0)) throw new AppError(400, 'Invalid revisionId parameter.');
+    const out = await exportRoundTripWithMapping(ctx, id, {
+      revisionId,
+      revisionLabel: url.searchParams.get('revisionLabel') ?? undefined,
+      summary: url.searchParams.get('summary') ?? undefined,
+    });
+    return download(out.buffer, safeFilePart(out.fileName), XLSX);
+  },
   'GET register/template': async () => download(await registerTemplate(), 'document-register-template.xlsx', XLSX),
   'POST documents/:id/access': ({ ctx, id, input }) => setDocumentAccess(ctx, id, input),
+  'POST documents/:id/precedence': ({ ctx, id, input }) => setDocumentPrecedence(ctx, id, input),
   'POST documents/:id/revisions': ({ ctx, id, input }) => createRevision(ctx, id, input),
   'POST revisions/:id/approval': ({ ctx, id, input }) => setApproval(ctx, id, input),
   'POST revisions/:id/reference': async ({ ctx, id, file }) => {
@@ -143,6 +204,38 @@ const ROUTES: Record<string, Handler> = {
     const report = await projectReport(ctx.user, id);
     await auditExport(ctx, 'project report', id, 'EXPORT', new Map([[id, { format: 'xlsx' }]]));
     return download(await reportWorkbook(report), `Report-${report.project.code}-${report.generatedAt.slice(0, 10)}.xlsx`, XLSX);
+  },
+  'GET projects/:id/compare/export': async ({ ctx, id, url }) => {
+    if (!can(ctx.user.role, 'export.full') && !can(ctx.user.role, 'export.limited')) throw forbidden('export records');
+    const parseParam = (name: string, required = false): number | undefined => {
+      const raw = url.searchParams.get(name);
+      if (raw === null || raw === '') {
+        if (required) throw new AppError(400, `Missing ${name} parameter.`);
+        return undefined;
+      }
+      const n = Number(raw);
+      if (!Number.isInteger(n) || n <= 0 || n >= 2147483648) throw new AppError(400, `Invalid ${name} parameter.`);
+      return n;
+    };
+    const docId = parseParam('doc', true)!;
+    const fromRevId = parseParam('from');
+    const toRevId = parseParam('to');
+    const format = (url.searchParams.get('format') ?? 'xlsx').toLowerCase();
+    if (format !== 'csv' && format !== 'xlsx') throw new AppError(400, 'Format must be csv or xlsx.');
+    const cmp = await compareRevisions(ctx.user, id, docId, fromRevId, toRevId);
+    if (!cmp.from || !cmp.to) throw new AppError(409, 'Select two revisions to export a comparison.');
+    const rowCount = cmp.rows.new.length + cmp.rows.repeated.length + cmp.rows.unresolved.length + cmp.rows.closed.length + cmp.rows.superseded.length;
+    const base = `Compare-${safeFilePart(cmp.document.number)}-Rev-${safeFilePart(cmp.from.rev)}-vs-${safeFilePart(cmp.to.rev)}`;
+    const body = format === 'csv' ? comparisonCsv(cmp) : await comparisonWorkbook(cmp);
+    await auditExport(ctx, 'revision comparison', cmp.document.id, 'EXPORT', new Map([[id, {
+      format,
+      document: cmp.document.number,
+      fromRev: cmp.from.rev,
+      toRev: cmp.to.rev,
+      rows: rowCount,
+    }]]));
+    if (format === 'csv') return download(body, `${base}.csv`, 'text/csv; charset=utf-8');
+    return download(body, `${base}.xlsx`, XLSX);
   },
   'GET export/audit': exportAs('AUDIT'),
   'GET exports/:id': async ({ ctx, id }) => {

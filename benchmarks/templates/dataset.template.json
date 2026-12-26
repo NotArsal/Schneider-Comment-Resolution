@@ -1,0 +1,40 @@
+{
+  "version": "1.0",
+  "name": "Customer Benchmark Template",
+  "description": "Replace these example rows with your labeled engineering comment-resolution dataset.",
+  "cases": [
+    {
+      "id": "DUP-001",
+      "task": "duplicate",
+      "candidate_text": "Transformer winding temperature alarm contact is missing from the marshalling kiosk schematic.",
+      "existing_text": "Transformer winding temperature alarm contact is missing from the marshalling kiosk schematic.",
+      "candidate_external_id": null,
+      "existing_external_id": null,
+      "same_document": true,
+      "same_revision": false,
+      "existing_rev": "A",
+      "expected_duplicate": true,
+      "notes": "Cross-revision exact text repeat."
+    },
+    {
+      "id": "CIT-001",
+      "task": "citation",
+      "text": "Increase busbar rating to 40 kA as specified in [D12] and consistent with [K3].",
+      "sources": ["D12", "K3"],
+      "expected_citations": ["D12", "K3"],
+      "expected_unknown": [],
+      "page": 3,
+      "clause": "4.2.1",
+      "notes": "Standard source-tag citation extraction."
+    },
+    {
+      "id": "CNF-001",
+      "task": "conflict",
+      "text_a": "The switchgear short circuit rating was raised to 25 kA.",
+      "text_b": "The switchgear short circuit rating shall be 31.5 kA for 1 s.",
+      "expected_conflict": true,
+      "expected_units": ["kA"],
+      "notes": "Numeric value mismatch on the same subject and unit."
+    }
+  ]
+}

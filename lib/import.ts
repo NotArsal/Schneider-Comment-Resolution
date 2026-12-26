@@ -5,12 +5,13 @@ import { as, one, q, tx, type Db } from './db.ts';
 import { AppError } from './errors.ts';
 import { audit, member, need } from './access.ts';
 import type { Ctx } from './auth.ts';
-import { DISCIPLINES, PRIORITIES, SEVERITIES, findDuplicates, insertComment, type NewComment } from './comments.ts';
+import { DISCIPLINES, PRIORITIES, SEVERITIES, findDuplicates, insertComment, type Duplicate, type NewComment } from './comments.ts';
 import { embedAll } from './embeddings.ts';
 import { readPdf } from './pdf.ts';
 import { notify } from './notify.ts';
 import { normalize } from './text.ts';
 import { id, oneOf, optDate, type Input } from './validate.ts';
+import { label } from './workflow.ts';
 
 const COLUMNS = ['External ID', 'Document Number', 'Revision', 'Discipline', 'Comment', 'Location', 'Package', 'Comment Type', 'Priority', 'Severity', 'Due Date'] as const;
 const REQUIRED = ['Document Number', 'Revision', 'Discipline', 'Comment'] as const;
@@ -31,7 +32,7 @@ export async function template(): Promise<Buffer> {
 export type Source = { kind: 'xlsx' | 'pdf'; name: string; bytes: Buffer; input: Input };
 /** One possible comment, before the checks every source shares. */
 type Draft = { row: number; document: string; rev: string; text: string; errors: string[]; hint: string; documentId?: number; comment?: NewComment };
-type ParsedRow = { vector?: number[] | null; documentId?: number; row: number; state: 'READY' | 'CHECK' | 'DUPLICATE' | 'ERROR'; message: string; document: string; rev: string; text: string; comment?: NewComment };
+type ParsedRow = { vector?: number[] | null; documentId?: number; row: number; state: 'READY' | 'CHECK' | 'DUPLICATE' | 'ERROR'; message: string; duplicates?: Duplicate[]; document: string; rev: string; text: string; comment?: NewComment };
 
 /** Opens the first sheet and maps its known columns. */
 export async function openSheet<C extends string>(file: Buffer, columns: readonly C[], required: readonly C[]) {
@@ -115,9 +116,11 @@ async function draftsFromPdf(db: Db, projectId: number, input: Input, found: Awa
   }));
 }
 
-/** The checks every source shares: length, then duplicates in the project and within the file. */
+const formatDup = (dups: Duplicate[]) => `Possible duplicate of ${dups.map((d) => `${d.ref} (${d.why}, status: ${label(d.status)})`).join(', ')}`;
+
+/** The checks every source shares: length, then duplicates in the project (across revisions) and within the file. */
 async function check(db: Db, projectId: number, drafts: Draft[], vectors: number[][] | null): Promise<ParsedRow[]> {
-  const seen = new Map<string, number>();
+  const seen = new Map<string, { row: number; rev: string }>();
   const out: ParsedRow[] = [];
   for (const [n, { row, document, rev, text, errors, hint, documentId, comment }] of drafts.entries()) {
     const vector = vectors?.[n] ?? null;
@@ -126,11 +129,18 @@ async function check(db: Db, projectId: number, drafts: Draft[], vectors: number
     if (text.length > 5000) errors.push('comment text is longer than 5000 characters');
     if (errors.length || !comment || !documentId) { out.push({ ...base, state: 'ERROR', message: errors.join('; ') }); continue; }
     const dup = await findDuplicates(db, { projectId, documentId, revisionId: comment.revisionId, externalId: comment.externalId, text, vector });
-    const keys = [comment.externalId && `id:${comment.externalId}`, `text:${comment.revisionId}:${normalize(text)}`].filter(Boolean) as string[];
-    const earlier = keys.map((k) => seen.get(k)).find(Boolean);
-    keys.forEach((k) => seen.has(k) || seen.set(k, row));
-    const message = dup.length ? `Possible duplicate of ${dup.map((d) => `${d.ref} (${d.why})`).join(', ')}` : earlier ? `Repeats row ${earlier} of this file` : '';
-    out.push({ ...base, state: message ? 'DUPLICATE' : hint ? 'CHECK' : 'READY', message: message || hint, comment, vector, documentId });
+    const extKey = comment.externalId ? `id:${comment.externalId}` : null;
+    const textKey = `text:${documentId}:${normalize(text)}`;
+    const earlierExt = extKey ? seen.get(extKey) : undefined;
+    const earlierText = seen.get(textKey);
+    const earlierMsg = earlierExt
+      ? `Repeats external ID from row ${earlierExt.row} (Rev ${earlierExt.rev}) of this file`
+      : earlierText
+        ? (earlierText.rev === rev ? `Repeats row ${earlierText.row} of this file` : `Repeats wording from row ${earlierText.row} on Rev ${earlierText.rev} of this file`)
+        : '';
+    for (const k of [extKey, textKey]) if (k && !seen.has(k)) seen.set(k, { row, rev });
+    const message = dup.length ? formatDup(dup) : earlierMsg;
+    out.push({ ...base, state: message ? 'DUPLICATE' : hint ? 'CHECK' : 'READY', message: message || hint, ...(dup.length ? { duplicates: dup } : {}), comment, vector, documentId });
   }
   return out;
 }
@@ -159,8 +169,8 @@ export async function commitImport(ctx: Ctx, projectId: number, source: Source, 
     await db.query('select pg_advisory_xact_lock(72, $1)', [projectId]); // the same lock as creating one comment
     for (const r of chosen) {
       if (confirmed.has(r.row)) continue;
-      const dup = r.state === 'DUPLICATE' ? r.message : (await findDuplicates(db, { projectId, documentId: r.documentId!, revisionId: r.comment!.revisionId, externalId: r.comment!.externalId, text: r.text, vector: r.vector ?? null }))
-        .map((d) => `Possible duplicate of ${d.ref} (${d.why})`).join(', ');
+      const fresh = r.state === 'DUPLICATE' ? [] : await findDuplicates(db, { projectId, documentId: r.documentId!, revisionId: r.comment!.revisionId, externalId: r.comment!.externalId, text: r.text, vector: r.vector ?? null });
+      const dup = r.state === 'DUPLICATE' ? r.message : fresh.length ? formatDup(fresh) : '';
       if (dup) throw new AppError(409, `Row ${r.row} changed since the check: ${dup}. Check the file again.`);
     }
     const ids: number[] = [];

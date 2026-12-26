@@ -1,0 +1,291 @@
+{
+  "version": "1.0",
+  "name": "Synthetic Validation Dataset",
+  "description": "Small synthetic dataset covering happy paths and edge cases for duplicate detection, citation extraction, and numeric conflict detection. Not a production acceptance dataset.",
+  "cases": [
+    {
+      "id": "DUP-001",
+      "task": "duplicate",
+      "candidate_text": "  TRANSFORMER WINDING TEMPERATURE ALARM CONTACT IS MISSING FROM THE MARSHALLING KIOSK SCHEMATIC.  ",
+      "existing_text": "Transformer winding temperature alarm contact is missing from the marshalling kiosk schematic.",
+      "same_document": true,
+      "same_revision": false,
+      "existing_rev": "A",
+      "expected_duplicate": true,
+      "notes": "Happy path: cross-revision exact text match after case and whitespace normalization."
+    },
+    {
+      "id": "DUP-002",
+      "task": "duplicate",
+      "candidate_text": "Completely distinct wording verifying external ID priority across revisions.",
+      "existing_text": "Busbar differential relay CT polarity convention is not specified on sheet 3.",
+      "candidate_external_id": "EXT-401",
+      "existing_external_id": "EXT-401",
+      "same_document": true,
+      "same_revision": false,
+      "existing_rev": "A",
+      "expected_duplicate": true,
+      "notes": "Happy path: identical external ID across revisions."
+    },
+    {
+      "id": "DUP-003",
+      "task": "duplicate",
+      "candidate_text": "Unrelated instrumentation wording reusing the same external identifier.",
+      "existing_text": "Busbar differential relay CT polarity convention is not specified on sheet 3.",
+      "candidate_external_id": "EXT-401",
+      "existing_external_id": "EXT-401",
+      "same_document": false,
+      "same_revision": false,
+      "existing_rev": "A",
+      "expected_duplicate": true,
+      "notes": "Happy path: identical external ID across documents in the same project."
+    },
+    {
+      "id": "DUP-004",
+      "task": "duplicate",
+      "candidate_text": "Foundation drawing does not specify how deep the power transformer anchor bolts must be embedded.",
+      "existing_text": "Anchor bolt embedment depth for the power transformer foundation is not stated on the drawing.",
+      "same_document": true,
+      "same_revision": false,
+      "existing_rev": "A",
+      "expected_duplicate": true,
+      "notes": "Happy path: cross-revision semantic paraphrase (uses local all-MiniLM-L6-v2 embeddings)."
+    },
+    {
+      "id": "DUP-005",
+      "task": "duplicate",
+      "candidate_text": "Earthing conductor size for the substation fence is not shown on the layout.",
+      "existing_text": "Earthing conductor size for the substation fence is not shown on the layout.",
+      "same_document": true,
+      "same_revision": true,
+      "existing_rev": "B",
+      "expected_duplicate": true,
+      "notes": "Happy path: exact wording duplicate on the same revision."
+    },
+    {
+      "id": "DUP-006",
+      "task": "duplicate",
+      "candidate_text": "Foundation drawing does not specify how deep the power transformer anchor bolts must be embedded.",
+      "existing_text": "Anchor bolt embedment depth for the power transformer foundation is not stated on the drawing.",
+      "same_document": true,
+      "same_revision": true,
+      "existing_rev": "A",
+      "expected_duplicate": false,
+      "notes": "Edge case: paraphrase on the SAME revision must stay below the stricter NEAR_DUPLICATE (0.95) floor."
+    },
+    {
+      "id": "DUP-007",
+      "task": "duplicate",
+      "candidate_text": "Cable tray fire barrier penetration schedule for control room roof risers is missing.",
+      "existing_text": "Anchor bolt embedment depth for the power transformer foundation is not stated on the drawing.",
+      "same_document": true,
+      "same_revision": false,
+      "existing_rev": "A",
+      "expected_duplicate": false,
+      "notes": "Happy path negative: unrelated comments on the same document."
+    },
+    {
+      "id": "DUP-008",
+      "task": "duplicate",
+      "candidate_text": "Busbar differential relay CT polarity convention is not specified on sheet 3.",
+      "existing_text": "Busbar differential relay CT polarity convention is not specified on sheet 3.",
+      "same_document": false,
+      "same_revision": false,
+      "existing_rev": "A",
+      "expected_duplicate": false,
+      "notes": "Edge case: identical text on a different document without a shared external ID is not flagged."
+    },
+    {
+      "id": "DUP-009",
+      "task": "duplicate",
+      "candidate_text": "Provide the short circuit rating for the 33 kV feeder breaker panel.",
+      "existing_text": "Provide the arc flash incident energy label for the 33 kV feeder breaker panel.",
+      "same_document": true,
+      "same_revision": false,
+      "existing_rev": "A",
+      "expected_duplicate": false,
+      "notes": "Edge case: near-duplicate phrasing on the same panel, but different technical issue."
+    },
+    {
+      "id": "DUP-010",
+      "task": "duplicate",
+      "candidate_text": "Short circuit withstand rating of the 11 kV switchgear busbar is undersized.",
+      "existing_text": "Short circuit withstand rating of the 33 kV switchgear busbar is undersized.",
+      "same_document": true,
+      "same_revision": false,
+      "existing_rev": "A",
+      "expected_duplicate": false,
+      "notes": "Edge case: near-duplicate wording differing only in voltage level (11 kV vs 33 kV) — tests semantic threshold sensitivity."
+    },
+
+    {
+      "id": "CIT-001",
+      "task": "citation",
+      "text": "The approved project document SPEC-01 Rev B, page 4, states [D12]: busbar withstand shall be 40 kA.",
+      "sources": ["D12"],
+      "expected_citations": ["D12"],
+      "expected_unknown": [],
+      "page": 4,
+      "notes": "Happy path: single bracketed document tag."
+    },
+    {
+      "id": "CIT-002",
+      "task": "citation",
+      "text": "Raise the feeder rating as confirmed in [D12, K3] before resubmission.",
+      "sources": ["D12", "K3"],
+      "expected_citations": ["D12", "K3"],
+      "expected_unknown": [],
+      "notes": "Happy path: multiple comma-separated source tags inside one bracket pair."
+    },
+    {
+      "id": "CIT-003",
+      "task": "citation",
+      "text": "Follow requirement [D1] rather than historical approach [K7].",
+      "sources": ["D1", "K7"],
+      "expected_citations": ["D1", "K7"],
+      "expected_unknown": [],
+      "notes": "Happy path: separate bracketed tags in order."
+    },
+    {
+      "id": "CIT-004",
+      "task": "citation",
+      "text": "Apply the same clearance rule recorded in earlier case K10.",
+      "sources": ["K10"],
+      "expected_citations": ["K10"],
+      "expected_unknown": [],
+      "notes": "Edge case: unbracketed bare tag wrapped automatically by lib/ai.ts#bracketTags."
+    },
+    {
+      "id": "CIT-005",
+      "task": "citation",
+      "text": "Confirm earthing conductor sizing using [D99] for verification.",
+      "sources": ["D12"],
+      "expected_citations": ["D99"],
+      "expected_unknown": ["D99"],
+      "notes": "Edge case: valid bracket syntax referencing an unknown tag not present in sources."
+    },
+    {
+      "id": "CIT-006",
+      "task": "citation",
+      "text": "Comment noted. Engineer to verify drawings during the next review cycle.",
+      "sources": ["D12", "K3"],
+      "expected_citations": [],
+      "expected_unknown": [],
+      "notes": "Happy path negative: no citations present."
+    },
+    {
+      "id": "CIT-007",
+      "task": "citation",
+      "text": "Malformed references [D12 without closing bracket, [X1] wrong prefix, and Clause 4..2.a should not match.",
+      "sources": ["D12"],
+      "expected_citations": [],
+      "expected_unknown": [],
+      "notes": "Edge case: malformed brackets, invalid tag prefix, and malformed clause number."
+    },
+    {
+      "id": "CIT-008",
+      "task": "citation",
+      "text": "Verified against [D12] and historical case [K3].",
+      "sources": ["D12", "K3"],
+      "expected_citations": ["K3", "[D12]"],
+      "expected_unknown": [],
+      "notes": "Edge case: format/order delta — fails exact match, passes normalized match."
+    },
+    {
+      "id": "CIT-009",
+      "task": "citation",
+      "text": "Per Clause 4.2.1, page 12 of the specification, the panel shall be IP54.",
+      "sources": ["D12"],
+      "expected_citations": ["Clause 4.2.1"],
+      "clause": "4.2.1",
+      "page": 12,
+      "notes": "Capability gap edge case: lib/ai.ts#citations only extracts [D#]/[K#] tags, not free-text clause/page numbers."
+    },
+
+    {
+      "id": "CNF-001",
+      "task": "conflict",
+      "text_a": "The busbar short circuit rating of the switchgear was raised to 25 kA.",
+      "text_b": "The switchgear short circuit rating shall be 31.5 kA for 1 s.",
+      "expected_conflict": true,
+      "expected_units": ["kA"],
+      "notes": "Happy path: clear numeric conflict in kA on the same subject."
+    },
+    {
+      "id": "CNF-002",
+      "task": "conflict",
+      "text_a": "Degree of protection of the outdoor panel: IP54.",
+      "text_b": "Outdoor panel degree of protection shall be IP 55.",
+      "expected_conflict": true,
+      "expected_units": ["IP"],
+      "notes": "Happy path: IP rating conflict with optional whitespace normalization."
+    },
+    {
+      "id": "CNF-003",
+      "task": "conflict",
+      "text_a": "Ambient design temperature for the control room panel is 55 °C.",
+      "text_b": "The control room panel ambient design temperature shall not exceed 40 °C.",
+      "expected_conflict": true,
+      "expected_units": ["°C"],
+      "notes": "Happy path: temperature conflict in °C."
+    },
+    {
+      "id": "CNF-004",
+      "task": "conflict",
+      "text_a": "The switchgear short circuit rating was raised to 31,5 kA.",
+      "text_b": "The switchgear short circuit rating shall be 31.5 kA for 1 s.",
+      "expected_conflict": false,
+      "notes": "Edge case: European decimal comma (31,5 kA) equals 31.5 kA."
+    },
+    {
+      "id": "CNF-005",
+      "task": "conflict",
+      "text_a": "Power feeder cable cross section for the main transformer bay is 240 mm2.",
+      "text_b": "Main transformer bay power feeder cable cross section shall be 240 mm².",
+      "expected_conflict": false,
+      "notes": "Edge case: unit normalization (mm2 equals mm²)."
+    },
+    {
+      "id": "CNF-006",
+      "task": "conflict",
+      "text_a": "Short circuit rating of the switchgear confirmed as 31.5 kA instead of 25 kA.",
+      "text_b": "The switchgear short circuit rating shall be 31.5 kA for 1 s.",
+      "expected_conflict": false,
+      "notes": "Edge case: mentions both old and agreed value, so there is an overlap and no conflict."
+    },
+    {
+      "id": "CNF-007",
+      "task": "conflict",
+      "text_a": "The switchgear was painted 80 mm above the floor.",
+      "text_b": "The switchgear short circuit rating shall be 31.5 kA for 1 s. Clearance in the trench is 300 mm.",
+      "expected_conflict": false,
+      "notes": "Clean non-conflicting pair: same unit (mm) but different subject sentences."
+    },
+    {
+      "id": "CNF-008",
+      "task": "conflict",
+      "text_a": "Arc flash labels were added to all switchboard panels.",
+      "text_b": "Arc flash labels shall show incident energy, working distance, and protective equipment.",
+      "expected_conflict": false,
+      "notes": "Clean non-conflicting pair: no numeric values."
+    },
+    {
+      "id": "CNF-009",
+      "task": "conflict",
+      "text_a": "Cable trench clearance inside the substation room was set to 1.5 m.",
+      "text_b": "Substation room cable trench clearance shall be at least 2000 mm.",
+      "expected_conflict": true,
+      "expected_units": ["m", "mm"],
+      "notes": "Subtle edge case: cross-unit conflict (1.5 m vs 2000 mm); valueConflicts only compares matching unit strings."
+    },
+    {
+      "id": "CNF-010",
+      "task": "conflict",
+      "text_a": "Input and output modules were supplied with 10 percent spare channels.",
+      "text_b": "Input and output modules shall have at least 20 percent spare channels.",
+      "expected_conflict": true,
+      "expected_units": ["%"],
+      "notes": "Subtle edge case: unit spelled out as 'percent' instead of '%'; valueConflicts matches the '%' symbol only."
+    }
+  ]
+}

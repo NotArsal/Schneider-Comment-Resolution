@@ -1,6 +1,6 @@
 # Data model as built
 
-After migration 019, 4 December 2026. A test fails when a table is missing here (`tests/lifecycle.test.ts`). The tables themselves are in
+After migration 021. A test fails when a table is missing here (`tests/lifecycle.test.ts`). The tables themselves are in
 `db/schema.sql` and `db/migrations/`. Where this differs from Figure 3 of the proposal, this is what exists.
 
 ## Engineering records (Figure 3, section 7)
@@ -203,7 +203,8 @@ erDiagram
 | `project_members` | Who belongs to a project, and may approve or close there | |
 | `users` | People, role, single sign-on identity, password hash | Stores a password in readable form |
 | `sessions` | Hash of the session token, 8 hours | |
-| `documents` | Reference to an EDMS document: number, title, type, discipline, address, security class, limited or not | Holds the document itself |
+| `documents` | Reference to an EDMS document: number, title, type, discipline, address, security class, limited or not, optional `doc_category` and `precedence_rank` override | Holds the document itself |
+| `project_doc_categories` | Configurable per-project `doc_category` names and `precedence_rank` ordering (lower number = higher precedence) | Hardcodes categories or ranks |
 | `revisions` | Revision, current or superseded, approval status in the EDMS, effective date, when it was synchronized | |
 | `document_access` | Who may see a limited document | |
 | `comments` | Comment, its one document revision, classification, owner, due date, status | Is deleted; changes its original text (an approved removal replaces it by a marker, for good) |
@@ -222,6 +223,9 @@ erDiagram
 | `ai_records` | Suggestion, confidence, sources, model, prompt version, and the person's decision | |
 | `knowledge` | Closed case for reuse: draft, reviewed, approved or retired, with vector | Keeps its vector when retired |
 | `reference_files`, `reference_chunks` | Text copy of an approved document and its passages with vectors | Keep their vectors when removed |
+| `extracted_references` | Clause/section numbers and requirement IDs extracted during ingestion, with raw + normalized forms and page numbers | Opens for customers or unauthorized limited-document users |
+| `conflict_assessments` | Cross-document numeric conflicts with precedence status (`superseded` or `ambiguous_equal_rank`), citations, human decision (`pending`, `accepted`, `modified`, `rejected`), and target CRS links | Mutates a published CRS snapshot |
+| `template_mappings` | Reusable Excel CRS template mappings per project/customer with header range, column map JSON, revision-sheet config JSON, and stored original `.xlsx` key | Hardcodes sheet names, column letters, or customer layouts |
 | `audit_log` | Every change, sign-in, download and export | Is changed or deleted by any statement, the database owner's included. Only someone who first removes the trigger could |
 | `audit_archives` | Files of audit entries, each with its SHA-256 and that of the file before it | Follows two archives; is followed by two |
 | `retention_rules` | Months after which a kind of data may be removed; empty: kept | Has a rule for the audit trail, open comments or published sheets |

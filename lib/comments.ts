@@ -27,22 +27,77 @@ export type NewComment = {
   source: 'MANUAL' | 'EXCEL' | 'PDF' | 'CUSTOMER' | 'CARRIED_FORWARD'; carriedFrom?: number; proposedResolution?: string | null;
 };
 
-export type Duplicate = { id: number; ref: string; text: string; status: string; why: string };
+export type Duplicate = {
+  id: number;
+  ref: string;
+  text: string;
+  status: string;
+  why: string;
+  rev: string;
+  rev_status: string;
+  same_revision: boolean;
+  match_kind: 'EXTERNAL_ID' | 'EXACT_TEXT' | 'SEMANTIC';
+  similarity: number | null;
+};
 
-/** Above this, two comments say the same thing in nearly the same words. */
-const NEAR_DUPLICATE = 0.95;
+const envNum = (name: string, fallback: number) => {
+  const raw = process.env[name];
+  const v = Number(raw);
+  return raw && Number.isFinite(v) && v > 0 && v <= 1 ? v : fallback;
+};
 
-/** Section 19.2. Only suggests: a person confirms, nothing is merged. */
+/** Same-revision semantic duplicate floor (matches original repo behavior so distinct comments on the same
+ *  subsystem/revision — e.g. busbar fault rating variants in tests/features.test.ts up to ~0.92 — are not blocked). */
+export const NEAR_DUPLICATE = 0.95;
+
+/** Cross-revision semantic duplicate floor for all-MiniLM-L6-v2 (env-configurable via DUPLICATE_SIMILARITY).
+ *  Calibrated against real embeddings: unrelated same-doc comments score ~0.14-0.23, while cross-revision
+ *  paraphrases score ~0.79-0.90+. Exact text & external ID always match regardless of revision or vector. */
+export const DUPLICATE_SIMILARITY = envNum('DUPLICATE_SIMILARITY', 0.78);
+
+/** Section 19.2. Cross-revision check across all revisions of the same document (and external ID project-wide).
+ *  Only suggests: a person confirms, and existing records/history are never merged or deleted. */
 export async function findDuplicates(db: Db, p: { projectId: number; documentId: number; revisionId: number; externalId: string | null; text: string; vector: number[] | null }): Promise<Duplicate[]> {
-  const rows = await q(db, `select id, raw_text, status, (external_id is not null and external_id = $2) as same_ext,
-      normalized_text = $5 as same_text
-    from comments where project_id = $1 and (external_id = $2 or (document_id = $3 and revision_id = $4 and
-      (normalized_text = $5 or ($6::vector is not null and embedding_model = $7 and 1 - (embedding <=> $6::vector) >= ${NEAR_DUPLICATE})))) order by id limit 5`,
-    [p.projectId, p.externalId, p.documentId, p.revisionId, normalize(p.text), p.vector && vec(p.vector), EMBEDDING_MODEL]);
-  return rows.map((r) => ({
-    id: r.id, ref: refOf(r.id), text: r.raw_text, status: r.status,
-    why: r.same_ext ? 'same external ID' : r.same_text ? 'same text on this revision' : 'very similar text on this revision',
-  }));
+  const rows = await q(db, `select c.id, c.raw_text, c.status, c.document_id, r.rev, r.status as rev_status,
+      (c.revision_id = $4) as same_revision,
+      (c.external_id is not null and c.external_id = $2) as same_ext,
+      (c.document_id = $3 and c.normalized_text = $5) as same_text,
+      case when $6::vector is not null and c.embedding_model = $7 then 1 - (c.embedding <=> $6::vector) else null end as sim
+    from comments c join revisions r on r.id = c.revision_id
+    where c.project_id = $1 and c.disposed_at is null and (
+      (c.external_id is not null and c.external_id = $2)
+      or (c.document_id = $3 and (
+        c.normalized_text = $5
+        or ($6::vector is not null and c.embedding_model = $7 and (
+          (c.revision_id = $4 and 1 - (c.embedding <=> $6::vector) >= $8)
+          or (c.revision_id <> $4 and 1 - (c.embedding <=> $6::vector) >= $9)
+        ))
+      ))
+    )
+    order by
+      (c.external_id is not null and c.external_id = $2) desc,
+      (c.document_id = $3 and c.normalized_text = $5) desc,
+      (c.revision_id = $4) desc,
+      sim desc nulls last,
+      c.id
+    limit 5`,
+    [p.projectId, p.externalId, p.documentId, p.revisionId, normalize(p.text), p.vector && vec(p.vector), EMBEDDING_MODEL, NEAR_DUPLICATE, DUPLICATE_SIMILARITY]);
+  return rows.map((r) => {
+    const match_kind: Duplicate['match_kind'] = r.same_ext ? 'EXTERNAL_ID' : r.same_text ? 'EXACT_TEXT' : 'SEMANTIC';
+    const similarity = match_kind === 'SEMANTIC' && r.sim !== null ? +Number(r.sim).toFixed(3) : null;
+    const pct = similarity !== null ? `${Math.round(similarity * 100)}% match` : '';
+    const revNote = `Rev ${r.rev}`;
+    const sameDoc = r.document_id === p.documentId;
+    const why = match_kind === 'EXTERNAL_ID'
+      ? (sameDoc ? `same external ID (${revNote})` : `same external ID on another document (${revNote})`)
+      : match_kind === 'EXACT_TEXT'
+        ? (r.same_revision ? `exact wording on this revision (${revNote})` : `exact wording on ${revNote}`)
+        : (r.same_revision ? `similar wording on this revision (${revNote}, ${pct})` : `similar wording on ${revNote} (${pct})`);
+    return {
+      id: r.id, ref: refOf(r.id), text: r.raw_text, status: r.status, why,
+      rev: r.rev, rev_status: r.rev_status, same_revision: r.same_revision, match_kind, similarity,
+    };
+  });
 }
 
 /** Without a vector the comment is saved anyway and a background job adds it. */
