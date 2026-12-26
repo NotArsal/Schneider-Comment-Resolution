@@ -1,9 +1,11 @@
 'use client';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { post } from './Form';
+import { label } from '@/lib/workflow.ts';
+import { post, type Duplicate } from './Form';
 
-type Row = { row: number; state: 'READY' | 'CHECK' | 'DUPLICATE' | 'ERROR'; message: string; document: string; rev: string; text: string };
+type Row = { row: number; state: 'READY' | 'CHECK' | 'DUPLICATE' | 'ERROR'; message: string; duplicates?: Duplicate[]; document: string; rev: string; text: string };
 type Revision = { id: number; projectId: number; name: string };
 const STATE = { READY: 'Ready', CHECK: 'Check first', DUPLICATE: 'Possible duplicate', ERROR: 'Cannot import' };
 const TONE = { READY: 'good', CHECK: 'warn', DUPLICATE: 'warn', ERROR: 'bad' };
@@ -59,14 +61,31 @@ export function ImportForm({ projects, revisions, disciplines }: { projects: { i
         <section className="panel">
           <h2>{preview.rows.length} row{preview.rows.length === 1 ? '' : 's'} checked</h2>
           {preview.notes.map((n) => <p key={n} className="note warn">{n}</p>)}
-          <p className="muted">Possible duplicates are left out unless you tick them. Nothing is merged.</p>
+          <p className="muted">Possible duplicates (including matches across revisions) are unticked by default. Tick a row only if you want to create a separate comment — existing records and history are preserved, and nothing is merged or deleted.</p>
           <div className="scroll"><table>
             <thead><tr><th>Import</th><th>Row</th><th>Result</th><th>Document</th><th>Comment</th></tr></thead>
             <tbody>{preview.rows.map((r) => (
               <tr key={r.row}>
                 <td><input type="checkbox" aria-label={`Import row ${r.row}`} disabled={busy || r.state === 'ERROR'} checked={picked.has(r.row)} onChange={() => toggle(r.row)} /></td>
                 <td className="num">{r.row}</td>
-                <td><span className={`tag ${TONE[r.state]}`}>{STATE[r.state]}</span>{r.message && <div className="muted">{r.message}</div>}</td>
+                <td>
+                  <span className={`tag ${TONE[r.state]}`}>{STATE[r.state]}</span>
+                  {r.duplicates?.length ? (
+                    <ul className="dups">
+                      {r.duplicates.map((d) => (
+                        <li key={d.id} className="item">
+                          <div className="cmt-meta">
+                            <Link className="cmt-id" href={`/comments/${d.id}`} target="_blank" rel="noopener noreferrer">{d.ref}</Link>
+                            {d.rev && <span className="tag off">Rev {d.rev}{d.same_revision === false ? ' (different revision)' : d.same_revision === true ? ' (same revision)' : ''}</span>}
+                            <span className="tag off">{label(d.status)}</span>
+                            <span className="fine">{d.why}</span>
+                          </div>
+                          <div className="fine muted clamp">{d.text}</div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : r.message ? <div className="muted">{r.message}</div> : null}
+                </td>
                 <td>{r.document} {r.rev && `Rev ${r.rev}`}</td><td className="pre">{r.text}</td>
               </tr>))}</tbody>
           </table></div>

@@ -3,6 +3,7 @@ import ExcelJS from 'exceljs';
 import { refOf } from './comments.ts';
 import { standing } from './crs.ts';
 import type { Report } from './report.ts';
+import type { CompareRow, RepeatMatchKind, RevisionComparison, UnresolvedState } from './revisions.ts';
 import { label } from './workflow.ts';
 
 /** Values starting with = + - @ would run as formulas when the file is opened in a spreadsheet. */
@@ -62,3 +63,218 @@ export async function reportWorkbook(r: Report): Promise<Buffer> {
 
 export const outcome = (a: { decision: string | null; reject_code: string | null }) =>
   a.decision ? label(a.decision) + (a.reject_code ? `: ${label(a.reject_code).toLowerCase()}` : '') : 'No decision yet';
+
+const COMPARE_CATEGORIES: { key: keyof RevisionComparison['rows']; label: string; fill: string; font: string }[] = [
+  { key: 'new', label: 'New', fill: 'FFE6F1FA', font: 'FF0C528C' },
+  { key: 'repeated', label: 'Repeated', fill: 'FFFFF3D6', font: 'FF7A4A00' },
+  { key: 'unresolved', label: 'Unresolved', fill: 'FFFDEAE8', font: 'FFA3201A' },
+  { key: 'closed', label: 'Closed', fill: 'FFE2F5E9', font: 'FF0A5C2F' },
+  { key: 'superseded', label: 'Superseded', fill: 'FFE8EEEA', font: 'FF32413A' },
+];
+
+const COMPARE_MATCH_LABEL: Record<RepeatMatchKind, string> = {
+  CARRIED_FORWARD: 'Carried forward',
+  DUPLICATE_OF: 'Marked duplicate',
+  EXTERNAL_ID: 'Same external ID',
+  EXACT_TEXT: 'Same wording',
+};
+
+const COMPARE_UNRESOLVED_LABEL: Record<UnresolvedState, string> = {
+  CARRIED_OPEN: 'Carried forward · open',
+  OPEN_WITH_LINKED_TO: 'Open · linked on target',
+  OPEN_NOT_CARRIED: 'Open · not carried forward',
+};
+
+type CompareCol = { key: string; header: string; width: number; internal?: boolean };
+
+const COMPARE_COLS: CompareCol[] = [
+  { key: 'category', header: 'Category', width: 14 },
+  { key: 'ref', header: 'Comment', width: 14 },
+  { key: 'external_id', header: 'External ID', width: 16 },
+  { key: 'rev', header: 'Revision', width: 10 },
+  { key: 'side', header: 'Side', width: 10 },
+  { key: 'discipline', header: 'Discipline', width: 20 },
+  { key: 'severity', header: 'Severity', width: 12 },
+  { key: 'source', header: 'Source', width: 14 },
+  { key: 'raw_text', header: 'Comment text', width: 46 },
+  { key: 'status', header: 'Status', width: 18 },
+  { key: 'status_delta', header: 'Status delta', width: 26 },
+  { key: 'history_trail', header: 'History trail', width: 30, internal: true },
+  { key: 'last_transition_reason', header: 'Last transition reason', width: 28, internal: true },
+  { key: 'match_kind', header: 'Match kind', width: 18 },
+  { key: 'match_label', header: 'Match detail', width: 34 },
+  { key: 'unresolved_state', header: 'Unresolved state', width: 24 },
+  { key: 'unresolved_label', header: 'Unresolved detail', width: 34 },
+  { key: 'counterpart', header: 'Counterpart', width: 26 },
+  { key: 'lineage', header: 'Lineage', width: 40 },
+  { key: 'responsible', header: 'Owner', width: 20 },
+  { key: 'due_date', header: 'Due date', width: 13 },
+  { key: 'overdue', header: 'Overdue', width: 10 },
+  { key: 'disposed', header: 'Disposed', width: 10 },
+];
+
+export const comparisonColumns = (internal: boolean): CompareCol[] =>
+  COMPARE_COLS.filter((c) => internal || !c.internal);
+
+function formatComparisonRow(categoryLabel: string, r: CompareRow, internal: boolean, lineageSep: string): Record<string, string> {
+  return {
+    category: categoryLabel,
+    ref: r.ref,
+    external_id: r.externalId ?? '',
+    rev: r.rev,
+    side: r.side,
+    discipline: r.discipline,
+    severity: r.severity ? label(r.severity) : '',
+    source: r.source,
+    raw_text: r.rawText,
+    status: r.statusLabel,
+    status_delta: r.statusDelta?.summary ?? '',
+    ...(internal ? {
+      history_trail: r.historyTrail ?? '',
+      last_transition_reason: r.lastTransition?.reason ?? '',
+    } : {}),
+    match_kind: r.matchKind ? COMPARE_MATCH_LABEL[r.matchKind] : '',
+    match_label: r.matchLabel ?? '',
+    unresolved_state: r.unresolvedState ? COMPARE_UNRESOLVED_LABEL[r.unresolvedState] : '',
+    unresolved_label: r.unresolvedLabel ?? '',
+    counterpart: r.counterpart ? `${r.counterpart.ref} (Rev ${r.counterpart.rev} · ${r.counterpart.statusLabel})` : '',
+    lineage: r.lineage.map((l) => `${l.label} (${label(l.status)})${l.reason ? ` — ${l.reason}` : ''}`).join(lineageSep),
+    responsible: r.responsible ?? '',
+    due_date: r.dueDate ?? '',
+    overdue: r.overdue ? 'Yes' : '',
+    disposed: r.disposed ? 'Yes' : '',
+  };
+}
+
+function flattenComparison(cmp: RevisionComparison, lineageSep: string) {
+  const out: { fill: string; font: string; data: Record<string, string> }[] = [];
+  for (const cat of COMPARE_CATEGORIES) {
+    for (const r of cmp.rows[cat.key]) {
+      out.push({ fill: cat.fill, font: cat.font, data: formatComparisonRow(cat.label, r, cmp.internal, lineageSep) });
+    }
+  }
+  return out;
+}
+
+export function comparisonCsv(cmp: RevisionComparison): string {
+  const cols = comparisonColumns(cmp.internal).map((c) => c.key);
+  const rows = flattenComparison(cmp, '; ').map((item) => item.data);
+  return toCsv(rows, cols);
+}
+
+const THIN_BORDER = { style: 'thin' as const, color: { argb: 'FFD4DDD7' } };
+const CELL_BORDER = { top: THIN_BORDER, bottom: THIN_BORDER, left: THIN_BORDER, right: THIN_BORDER };
+
+export async function comparisonWorkbook(cmp: RevisionComparison): Promise<Buffer> {
+  const wb = new ExcelJS.Workbook();
+  const fromRev = cmp.from?.rev ?? '–';
+  const toRev = cmp.to?.rev ?? '–';
+
+  // Sheet 1: Summary
+  const summaryWs = wb.addWorksheet('Summary');
+  const titleRow = summaryWs.addRow(['Revision Comparison Summary']);
+  titleRow.font = { bold: true, size: 14, color: { argb: 'FF0D221A' } };
+  titleRow.height = 24;
+  summaryWs.addRow([]);
+
+  const revDetails = (rev: RevisionComparison['from']) =>
+    rev
+      ? `Rev ${rev.rev} (${label(rev.status)}, ${label(rev.approval_status)}${rev.effective_date ? `, effective ${rev.effective_date}` : ''}${rev.change_summary ? ` — ${rev.change_summary}` : ''})`
+      : '–';
+
+  const metaRows: [string, string][] = [
+    ['Project', `${cmp.project.code} — ${cmp.project.name}`],
+    ['Document', `${cmp.document.number} — ${cmp.document.title}`],
+    ['Discipline / Type', `${cmp.document.discipline} · ${cmp.document.doc_type}`],
+    ['Baseline revision (Rev A / From)', revDetails(cmp.from)],
+    ['Target revision (Rev B / To)', revDetails(cmp.to)],
+    ['Same revision selected', cmp.sameRevision ? 'Yes' : 'No'],
+  ];
+  for (const [k, v] of metaRows) {
+    const row = summaryWs.addRow([k, safe(v)]);
+    row.getCell(1).font = { bold: true, color: { argb: 'FF32413A' } };
+    row.getCell(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF5F7F6' } };
+    row.getCell(1).border = CELL_BORDER;
+    row.getCell(1).alignment = { wrapText: true, vertical: 'top' };
+    row.getCell(2).border = CELL_BORDER;
+    row.getCell(2).alignment = { wrapText: true, vertical: 'top' };
+  }
+
+  summaryWs.addRow([]);
+  const countsHead = summaryWs.addRow(['Metric', 'Count']);
+  countsHead.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+  countsHead.eachCell((cell, colNumber) => {
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0D221A' } };
+    cell.border = CELL_BORDER;
+    cell.alignment = { horizontal: colNumber === 2 ? 'right' : 'left', vertical: 'middle' };
+  });
+  countsHead.height = 20;
+
+  const countRows: [string, number][] = [
+    [`Total on Rev ${fromRev}`, cmp.summary.totalFrom],
+    [`Total on Rev ${toRev}`, cmp.summary.totalTo],
+    ['New', cmp.summary.new],
+    ['Repeated', cmp.summary.repeated],
+    ['Unresolved', cmp.summary.unresolved],
+    ['Closed', cmp.summary.closed],
+    [`Closed (Rev ${fromRev})`, cmp.summary.closedFrom],
+    [`Closed (Rev ${toRev})`, cmp.summary.closedTo],
+    ['Superseded', cmp.summary.superseded],
+    [`Superseded (Rev ${fromRev})`, cmp.summary.supersededFrom],
+    [`Superseded (Rev ${toRev})`, cmp.summary.supersededTo],
+  ];
+  countRows.forEach(([metric, value], idx) => {
+    const row = summaryWs.addRow([metric, value]);
+    row.getCell(1).border = CELL_BORDER;
+    row.getCell(2).border = CELL_BORDER;
+    row.getCell(2).alignment = { horizontal: 'right', vertical: 'middle' };
+    row.getCell(2).numFmt = '#,##0';
+    if (idx % 2 === 1) {
+      row.eachCell((cell) => {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF5F7F6' } };
+      });
+    }
+  });
+  summaryWs.getColumn(1).width = 34;
+  summaryWs.getColumn(2).width = 56;
+
+  // Sheet 2: Detailed comparison
+  const cols = comparisonColumns(cmp.internal);
+  const ws = wb.addWorksheet('Comparison', {
+    views: [{ state: 'frozen', ySplit: 1 }],
+  });
+  const headRow = ws.addRow(cols.map((c) => c.header));
+  headRow.height = 24;
+  headRow.eachCell((cell) => {
+    cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0D221A' } };
+    cell.alignment = { vertical: 'middle', wrapText: true };
+    cell.border = CELL_BORDER;
+  });
+
+  const items = flattenComparison(cmp, '\n');
+  items.forEach((item, idx) => {
+    const row = ws.addRow(cols.map((c) => safe(item.data[c.key])));
+    const zebra = idx % 2 === 1;
+    row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+      cell.border = CELL_BORDER;
+      cell.alignment = { wrapText: true, vertical: 'top' };
+      if (colNumber === 1) {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: item.fill } };
+        cell.font = { bold: true, color: { argb: item.font } };
+      } else if (zebra) {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF5F7F6' } };
+      }
+    });
+  });
+
+  cols.forEach((c, i) => {
+    ws.getColumn(i + 1).width = c.width;
+  });
+  ws.autoFilter = {
+    from: { row: 1, column: 1 },
+    to: { row: Math.max(1, items.length + 1), column: cols.length },
+  };
+
+  return Buffer.from(await wb.xlsx.writeBuffer());
+}
