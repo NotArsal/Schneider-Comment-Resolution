@@ -9,3 +9,4 @@ backups/
 models/
 .terraform/
 *.tfvars
+desktop.ini
